@@ -18,6 +18,7 @@ import {
   Lock,
 } from "lucide-react";
 import { planService } from "@/services/plan.service";
+import { resumeService } from "@/services/resume.service";
 import { TailoringPaywallModal } from "@/components/job-tailoring";
 
 interface CareerMatchViewProps {
@@ -51,21 +52,26 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
   } = useJobMatch(jobProfileId);
 
   const [isPro, setIsPro] = React.useState<boolean>(false);
+  const [tailoredCount, setTailoredCount] = React.useState<number>(0);
   const [isPaywallOpen, setIsPaywallOpen] = React.useState<boolean>(false);
 
   useEffect(() => {
-    planService
-      .getPlanStatus()
-      .then((plan) => {
-        setIsPro(plan?.tier === "PRO" || plan?.tier === "ENTERPRISE");
-      })
-      .catch(() => {
-        setIsPro(false);
-      });
+    Promise.all([
+      planService.getPlanStatus().catch(() => null),
+      resumeService.getUserResumes().catch(() => []),
+    ]).then(([plan, resumes]) => {
+      setIsPro(plan?.tier === "PRO" || plan?.tier === "ENTERPRISE");
+      const count = Array.isArray(resumes)
+        ? resumes.filter((r: any) => r.variantType === "TAILORED").length
+        : 0;
+      setTailoredCount(count);
+    });
   }, []);
 
+  const freeLimitReached = !isPro && tailoredCount >= 1;
+
   const handleProceedToTailoring = () => {
-    if (!isPro) {
+    if (freeLimitReached) {
       setIsPaywallOpen(true);
     } else {
       onProceedToTailoring?.();
@@ -251,10 +257,15 @@ export const CareerMatchView: React.FC<CareerMatchViewProps> = ({
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>Generate Tailoring Plan →</span>
-            {!isPro && (
+            {!isPro && tailoredCount === 0 && (
+              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 text-[9px] font-bold">
+                1 FREE
+              </span>
+            )}
+            {freeLimitReached && (
               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[9px] font-bold">
                 <Lock className="w-2.5 h-2.5" />
-                PRO
+                ₹199
               </span>
             )}
           </button>

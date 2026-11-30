@@ -178,10 +178,10 @@ const AUDIT_SECTION_STEPS: ResumeStudioIntroStep[] = [
     category: 'Workspace • Variants',
     title: 'Resume Portfolio & Variants',
     description:
-      'Manage your Primary Master Resume alongside job-tailored variants so every application stays sharp without overwriting your baseline.',
+      'Manage your Primary Master Resume and create 1 Tailored Resume for free for your target job without overwriting your baseline.',
     icon: Layers,
     accentColor: '#3D5AFE',
-    tip: 'Use "Tailor Resume for This Job" to spin up a role-specific variant.',
+    tip: 'Click "Tailor Resume for This Job" (1 Free included) or upgrade to ₹199 for 2 tailored resumes.',
     targetSelector: '#resume-audit-portfolio',
     preferredPlacement: 'bottom',
   },

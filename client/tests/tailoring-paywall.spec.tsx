@@ -5,10 +5,17 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { TailoringPaywallModal } from '../components/job-tailoring/TailoringPaywallModal';
 import { CareerMatchView } from '../components/job-matching/CareerMatchView';
 import { planService } from '../services/plan.service';
+import { resumeService } from '../services/resume.service';
 
 vi.mock('../services/plan.service', () => ({
   planService: {
     getPlanStatus: vi.fn(),
+  },
+}));
+
+vi.mock('../services/resume.service', () => ({
+  resumeService: {
+    getUserResumes: vi.fn(),
   },
 }));
 
@@ -53,6 +60,7 @@ describe('TailoringPaywallModal & Gating', () => {
       expect(screen.getByText('Unlock 1-Click AI Resume Tailoring')).toBeDefined();
       expect(screen.getByText(/7-Day Job Hunt & Interview Sprint Pass/)).toBeDefined();
       expect(screen.getByText('₹199')).toBeDefined();
+      expect(screen.getByText(/2 Tailored Resumes \(\+ Master Resume\)/)).toBeDefined();
       expect(screen.getByText('SKILLEZO Pro (Monthly)')).toBeDefined();
       expect(screen.getByText('₹499/mo')).toBeDefined();
 
@@ -71,11 +79,14 @@ describe('TailoringPaywallModal & Gating', () => {
   });
 
   describe('CareerMatchView Paywall Trigger Integration', () => {
-    it('triggers paywall modal when candidate on free tier clicks Generate Tailoring Plan', async () => {
+    it('allows free user with 0 tailored resumes to proceed without paywall', async () => {
       (planService.getPlanStatus as any).mockResolvedValue({
         tier: 'FREE',
         status: 'ACTIVE',
       });
+      (resumeService.getUserResumes as any).mockResolvedValue([
+        { id: 'res-master', variantType: 'MASTER' },
+      ]);
 
       const onProceedMock = vi.fn();
 
@@ -88,8 +99,40 @@ describe('TailoringPaywallModal & Gating', () => {
         />
       );
 
-      // Initially paywall modal is closed
+      await waitFor(() => {
+        expect(screen.getByText('1 FREE')).toBeDefined();
+      });
+
+      fireEvent.click(screen.getByTestId('btn-proceed-to-tailoring'));
+      expect(onProceedMock).toHaveBeenCalledTimes(1);
       expect(screen.queryByTestId('tailoring-paywall-modal')).toBeNull();
+    });
+
+    it('triggers paywall modal when candidate on free tier already used their 1 free tailored resume', async () => {
+      (planService.getPlanStatus as any).mockResolvedValue({
+        tier: 'FREE',
+        status: 'ACTIVE',
+      });
+      (resumeService.getUserResumes as any).mockResolvedValue([
+        { id: 'res-master', variantType: 'MASTER' },
+        { id: 'res-tailored-1', variantType: 'TAILORED' },
+      ]);
+
+      const onProceedMock = vi.fn();
+
+      render(
+        <CareerMatchView
+          jobProfileId="jp_123"
+          jobTitle="Senior React Engineer"
+          onBack={vi.fn()}
+          onProceedToTailoring={onProceedMock}
+        />
+      );
+
+      // Wait for plan + resumes check to resolve and show ₹199 upgrade badge
+      await waitFor(() => {
+        expect(screen.getByText('₹199')).toBeDefined();
+      });
 
       const proceedBtn = screen.getByTestId('btn-proceed-to-tailoring');
       fireEvent.click(proceedBtn);
@@ -106,6 +149,7 @@ describe('TailoringPaywallModal & Gating', () => {
         tier: 'PRO',
         status: 'ACTIVE',
       });
+      (resumeService.getUserResumes as any).mockResolvedValue([]);
 
       const onProceedMock = vi.fn();
 

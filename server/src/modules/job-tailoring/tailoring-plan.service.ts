@@ -17,6 +17,7 @@ import {
 } from "@/database/repositories/job-match/JobMatchResultRepository";
 import { ProfileRepository } from "@/database/repositories/profile/ProfileRepository";
 import { ResumeRepository } from "@/database/repositories/resume/ResumeRepository";
+import { ResumeModel } from "@/database/models/Resume.model";
 import { TailoringPlanEngine } from "./tailoring-plan.engine";
 import { AppError } from "@/core/utils/AppError";
 import { HTTP_STATUS } from "@/core/constants/http-status";
@@ -49,18 +50,33 @@ export class TailoringPlanService {
     intensity: TailoringIntensity = "BALANCED",
     force = false
   ): Promise<{ plan: ITailoringPlan; isStale: boolean }> {
-    // 0. Quota & Paywall Check: Multi-job AI resume tailoring requires Pro or Sprint Pass
+    // 0. Tier-Aware Tailored Resume Quota Check:
+    //    Free: 1 tailored resume (+ Master)
+    //    ₹199 Sprint Pass: 2 tailored resumes (+ Master)
+    //    Pro / Enterprise: Unlimited
     const monetizationConfig = await getMonetizationConfig();
-    if (monetizationConfig.resumeQuotas?.lockMultiJobTailoringForFree) {
-      const subscription = await SubscriptionModel.findOne({ userId });
-      const isPro =
-        subscription &&
-        (subscription.tier === PlanTier.PRO || subscription.tier === PlanTier.ENTERPRISE) &&
-        subscription.status === SubscriptionStatus.ACTIVE;
+    const subscription = await SubscriptionModel.findOne({ userId });
+    const isActivePro =
+      Boolean(subscription) &&
+      (subscription!.tier === PlanTier.PRO || subscription!.tier === PlanTier.ENTERPRISE) &&
+      subscription!.status === SubscriptionStatus.ACTIVE;
+    const isSprintPass = Boolean((subscription?.metadata as any)?.isSprintPass);
 
-      if (!isPro) {
+    if (!isActivePro || isSprintPass) {
+      const [tailoredCount, alreadyTailoredForJob] = await Promise.all([
+        ResumeModel.countDocuments({ userId, variantType: "TAILORED" }),
+        ResumeModel.exists({ userId, targetJobId: jobProfileId, variantType: "TAILORED" }),
+      ]);
+
+      const freeLimit = monetizationConfig.resumeQuotas?.freeTailoredResumesLimit ?? 1;
+      const sprintLimit = monetizationConfig.resumeQuotas?.sprintPassTailoredResumesLimit ?? 2;
+      const tailoredLimit = isActivePro ? sprintLimit : freeLimit;
+
+      if (!alreadyTailoredForJob && tailoredCount >= tailoredLimit) {
         throw new AppError(
-          "Multi-job resume tailoring is a premium feature. Upgrade to SKILLEZO Pro or activate the ₹199 7-Day Sprint Pass for unlimited tailored resumes.",
+          isActivePro
+            ? "Your ₹199 7-Day Sprint Pass includes 2 tailored resumes (plus your Master Resume). Upgrade to SKILLEZO Pro for unlimited tailored resumes."
+            : "Your Free plan includes 1 free tailored resume (plus your Master Resume). Upgrade to the ₹199 7-Day Sprint Pass for 2 tailored resumes, or SKILLEZO Pro for unlimited.",
           HTTP_STATUS.FORBIDDEN,
           ERROR_CODES.PLAN_UPGRADE_REQUIRED
         );

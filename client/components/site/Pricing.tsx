@@ -24,6 +24,7 @@ export function Pricing({ onGetScore }: PricingProps) {
       tokens: "1,000 Free AI Tokens",
       features: [
         "1,000 Free AI Welcome Tokens",
+        "1 Master Resume + 1 Free Tailored Resume",
         "Full ATS Resume Diagnostic Score",
         "Career GPS Skill Roadmap",
         "Interactive AI Mock Interview (1 trial session)",
@@ -42,8 +43,8 @@ export function Pricing({ onGetScore }: PricingProps) {
       desc: "7-day intensive interview and application sprint with full AI access.",
       tokens: "15,000 AI Tokens",
       features: [
+        "2 Tailored Resumes (plus existing Master Resume)",
         "15,000 AI Tokens for 7 Days",
-        "Unlimited Resume Tailoring for 20+ Jobs",
         "Unlimited AI Mock Interviews Across 10+ Tech Roles",
         "All Senior Staff Engineer Model Answers Unlocked",
         "Instant ATS Keyword Gap & Skill Diagnostic Visualizer",

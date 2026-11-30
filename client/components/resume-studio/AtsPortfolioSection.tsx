@@ -63,14 +63,6 @@ export const AtsPortfolioSection: React.FC<AtsPortfolioSectionProps> = ({
       });
   }, []);
 
-  const handleOpenTailoring = () => {
-    if (!isPro) {
-      setIsPaywallOpen(true);
-    } else {
-      setIsJobTailoringOpen(true);
-    }
-  };
-
   React.useEffect(() => {
     if (portfolioVersion && portfolioVersion > 0) {
       refreshPortfolio();
@@ -88,6 +80,15 @@ export const AtsPortfolioSection: React.FC<AtsPortfolioSectionProps> = ({
 
   const { master, variants } = portfolio;
   const isMasterActive = Boolean(master && selectedResumeId === master.id);
+  const freeTailoringLimitReached = !isPro && variants.length >= 1;
+
+  const handleOpenTailoring = () => {
+    if (freeTailoringLimitReached) {
+      setIsPaywallOpen(true);
+    } else {
+      setIsJobTailoringOpen(true);
+    }
+  };
 
   return (
     <div className="space-y-4 pt-2">
@@ -117,10 +118,15 @@ export const AtsPortfolioSection: React.FC<AtsPortfolioSectionProps> = ({
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Tailor Resume for This Job</span>
-              {!isPro && (
+              {!isPro && variants.length === 0 && (
+                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-100 text-[9px] font-bold">
+                  1 FREE
+                </span>
+              )}
+              {freeTailoringLimitReached && (
                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-amber-400/20 text-amber-200 text-[9px] font-bold">
                   <Lock className="w-2.5 h-2.5" />
-                  PRO
+                  ₹199
                 </span>
               )}
             </button>
@@ -178,14 +184,13 @@ export const AtsPortfolioSection: React.FC<AtsPortfolioSectionProps> = ({
             <span className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
               <span>Create Tailored Resume</span>
               {!isPro && (
-                <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 text-[9px] font-bold">
-                  <Lock className="w-2.5 h-2.5" />
-                  PRO
+                <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[9px] font-bold">
+                  1 FREE INCLUDED
                 </span>
               )}
             </span>
-            <span className="text-xs text-slate-400 dark:text-slate-500 max-w-[210px] mt-1 leading-relaxed">
-              Create a customized resume targeted for a specific job or company without changing your primary master resume.
+            <span className="text-xs text-slate-400 dark:text-slate-500 max-w-[230px] mt-1 leading-relaxed">
+              Create 1 free job-tailored resume without changing your master resume. Upgrade to ₹199 anytime for 2 tailored resumes.
             </span>
           </button>
         )}

@@ -59,7 +59,7 @@ export function normalizeSkillCategory(
   if (catLower.includes("mobile") || /react\s*native|flutter|ios|android/i.test(nameLower)) {
     return "MOBILE";
   }
-  if (catLower.includes("front") || /react|next\.?js|vue|angular|tailwind|gsap|framer|redux|html|css|svelte|ui|ux/i.test(nameLower)) {
+  if (catLower.includes("front") || /\b(?:react|next\.?js|vue|angular|tailwind|gsap|framer|redux|html|css|svelte|ui|ux)\b/i.test(nameLower)) {
     return "FRONTEND";
   }
   if (catLower.includes("back") || /node\.?js|express|nest|fastapi|django|spring|flask|rest|graphql|grpc|jwt|microservice/i.test(nameLower)) {
@@ -248,7 +248,7 @@ export class ResumeDocumentNormalizer {
       education,
       achievements,
       evidence: evidenceLedger,
-      targetRole: summary.targetRole || "Software Engineer",
+      targetRole: summary.targetRole || experience[0]?.jobTitle || "",
       templateConfig: {
         templateId: "modern",
         fontSize: "regular",

@@ -16,9 +16,10 @@ const EMAIL_REGEX = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}/;
 const PHONE_REGEX = /(?:\+?\d{1,3}[-.\s]?)?\(?\d{2,4}\)?[-.\s]?\d{3,4}[-.\s]?\d{3,4}/;
 const EXPLICIT_LOC_REGEX = /(?:location|address|based in)\s*[:\-]?\s*([A-Za-z\s,.-]+?)(?:\n|\||$)/i;
 const CITY_STATE_REGEX = /\b([A-Za-z]{2,15}(?:\s+[A-Za-z]{2,15})?,\s*(?:[A-Za-z]{2,20}|India|USA|UK|Canada|Germany|Australia|Remote))\b/i;
-const CATEGORY_LINE_REGEX = /(?:^|\n)\s*(?:[-•*]\s*)?([A-Za-z0-9\s&/\\+-_]+?)\s*:\s*([A-Za-z0-9\s,.\-+/#@&()]+)(?=\n|$)/g;
-const VALID_CATEGORY_HEADER = /frontend|backend|database|analytics|performance|tools|platforms|languages?|frameworks?|libraries|technologies|cloud|devops|soft\s*skills?|mobile|testing|infrastructure/i;
-const INVALID_CATEGORY_HEADER = /experience|education|university|college|summary|profile|achievements|projects|contact|email|phone|location|address/i;
+const CATEGORY_LINE_REGEX = /(?:^|\n)\s*(?:[-•*]\s*)?([A-Za-z0-9\s&/\\+-_]+?)\s*:\s*([A-Za-z0-9\s,.\-+/#@&()]+)/g;
+const VALID_CATEGORY_HEADER = /frontend|backend|database|analytics|performance|tools|platforms|languages?|frameworks?|libraries|technologies|cloud|devops|soft\s*skills?|mobile|testing|infrastructure|marketing|sales|exhibition|digital|operations|business|professional\s*skills?|core\s*skills?|competencies|expertise|management|creative|media|design|finance|accounting|hr|recruitment|communication|other\s*skills?/i;
+const INVALID_CATEGORY_HEADER = /experience|education|university|college|summary|profile|achievements|highlights|projects|contact|email|phone|location|address/i;
+const SKILLS_SECTION_REGEX = /(?:^|\n)\s*(?:technical\s+skills?|skills?\s*(?:&|and)\s*expertise|areas\s+of\s+expertise|core\s+competencies|key\s+competencies|competencies|key\s+skills?|professional\s+skills?|skills?)\s*[:\n\-]([\s\S]*?)(?=\n\s*(?:work\s+experience|professional\s+experience|experience|employment\s+history|internships?|education|academic(?:s|\s+background)?|projects?|certifications?|achievements?|(?:career\s+|key\s+)?highlights?|summary|profile)\s*(?:[:\n\-]|$)|$)/i;
 
 const SKILL_TAXONOMY: Record<string, { regex: RegExp; category: string }> = {
   // Languages
@@ -96,6 +97,26 @@ const SKILL_TAXONOMY: Record<string, { regex: RegExp; category: string }> = {
   RAG: { regex: /\bRAG\b|\bRetrieval[\s-]Augmented\b/i, category: "AI & ML" },
   LLMs: { regex: /\bLLMs?\b|\bLarge\s*Language\s*Models?\b/i, category: "AI & ML" },
   NLP: { regex: /\bNLP\b|\bNatural\s*Language\s*Processing\b/i, category: "AI & ML" },
+
+  // Business, Marketing, Operations & Finance
+  "Lead Generation": { regex: /\bLead\s*Generation\b/i, category: "Marketing & Sales" },
+  "Digital Marketing": { regex: /\bDigital\s*Marketing\b/i, category: "Marketing & Sales" },
+  "Social Media Marketing": { regex: /\bSocial\s*Media\s*Marketing\b/i, category: "Marketing & Sales" },
+  "Google Ads": { regex: /\bGoogle\s*Ads\b/i, category: "Marketing & Sales" },
+  "Meta Ads": { regex: /\bMeta\s*Ads\b|\bFacebook\s*Ads\b/i, category: "Marketing & Sales" },
+  "Business Development": { regex: /\bBusiness\s*Development\b/i, category: "Marketing & Sales" },
+  "Client Acquisition": { regex: /\bClient\s*Acquisition\b/i, category: "Marketing & Sales" },
+  "Operations Management": { regex: /\bOperations\s*Management\b|\bDaily\s*Operations\b/i, category: "Operations" },
+  "Vendor Coordination": { regex: /\bVendor\s*Coordination\b|\bVendor\s*Management\b/i, category: "Operations" },
+  "Supply Chain": { regex: /\bSupply\s*Chain\b|\bLogistics\b/i, category: "Operations" },
+  "Inventory Management": { regex: /\bInventory\s*Management\b|\bInventory\b/i, category: "Operations" },
+  "Project Management": { regex: /\bProject\s*Management\b/i, category: "Management" },
+  "Team Leadership": { regex: /\bTeam\s*Leadership\b|\bManpower\s*Coordination\b/i, category: "Management" },
+  "Microsoft Excel": { regex: /\b(?:MS\s*)?Excel\b/i, category: "Tools & Platforms" },
+  "Power BI": { regex: /\bPower\s*BI\b/i, category: "Analytics & Performance" },
+  Tableau: { regex: /\bTableau\b/i, category: "Analytics & Performance" },
+  Salesforce: { regex: /\bSalesforce\b|\bCRM\b/i, category: "Tools & Platforms" },
+  "Financial Accounting": { regex: /\bFinancial\s*Accounting\b|\bTally\b/i, category: "Finance" },
 };
 
 export interface IExtractedPdfLink {
@@ -259,36 +280,66 @@ export class ResumeParserService {
   }
 
   /**
-   * Extract categorized technical skills from resume text.
-   * Combines explicit resume section parsing with a comprehensive taxonomy dictionary.
+   * Extract categorized skills & keywords from any resume (tech or non-tech).
+   * 1. Parses `Category: skill1, skill2` lines anywhere in the document.
+   * 2. Parses uncategorized bullet/comma/pipe lists inside dedicated Skills/Expertise/Competencies sections.
+   * 3. Scans full text against the precompiled domain-neutral SKILL_TAXONOMY.
    */
   extractSkills(text: string): IResumeSkill[] {
     const skillsMap = new Map<string, string>(); // Skill Name -> Category
+    const seenLower = new Set<string>();
 
-    // 1. Direct Category-Line Parsing
-    const categoryLineRegex = new RegExp(CATEGORY_LINE_REGEX.source, "g");
-    let match: RegExpExecArray | null;
+    const addSkill = (rawToken: string, category: string) => {
+      const cleaned = rawToken
+        .replace(/^[•\u2022\u25E6\u25AA\*\-·\s]+/, "")
+        .replace(/[.\s]+$/, "")
+        .trim();
+      if (cleaned.length < 2 || cleaned.length > 42) return;
+      if (/^\d+$/.test(cleaned) || /^(?:present|year|month|and|or|with|the|for)$/i.test(cleaned)) return;
+      if (cleaned.split(/\s+/).length > 5) return; // skip full sentences
+      const normalized = cleaned.charAt(0).toUpperCase() + cleaned.slice(1);
+      const lower = normalized.toLowerCase();
+      if (!seenLower.has(lower)) {
+        seenLower.add(lower);
+        skillsMap.set(normalized, category);
+      }
+    };
 
-    while ((match = categoryLineRegex.exec(text)) !== null) {
-      const rawCategory = match[1].trim();
-      const rawSkills = match[2].trim();
+    // 1. Direct Category-Line Parsing (line-by-line to never cross newlines)
+    for (const rawLine of text.split("\n")) {
+      const line = rawLine.trim();
+      if (!line) continue;
+      const lineMatch = line.match(/^(?:[-•*]\s*)?([^:]{2,40}?)\s*:\s*(.+)$/);
+      if (!lineMatch) continue;
 
-      if (VALID_CATEGORY_HEADER.test(rawCategory) && !INVALID_CATEGORY_HEADER.test(rawCategory) && rawCategory.length < 35) {
+      const rawCategory = lineMatch[1].trim();
+      const rawSkills = lineMatch[2].trim();
+
+      if (VALID_CATEGORY_HEADER.test(rawCategory) && !INVALID_CATEGORY_HEADER.test(rawCategory)) {
         const category = rawCategory.charAt(0).toUpperCase() + rawCategory.slice(1);
-        const tokens = rawSkills.split(/[,•|/]/).map((s) => s.trim()).filter((s) => s.length >= 2 && s.length <= 35);
-
-        for (const token of tokens) {
-          const cleanToken = token.charAt(0).toUpperCase() + token.slice(1);
-          if (!/^\d+$/.test(cleanToken) && !/present|year|month/i.test(cleanToken)) {
-            skillsMap.set(cleanToken, category);
-          }
+        for (const token of rawSkills.split(/[,•|/\u2022\u25E6\u25AA·]/)) {
+          addSkill(token, category);
         }
       }
     }
 
-    // 2. Comprehensive Taxonomy Dictionary
+    // 2. Uncategorized Skills / Areas of Expertise / Core Competencies section fallback
+    const skillsSectionMatch = text.match(SKILLS_SECTION_REGEX);
+    if (skillsSectionMatch && skillsSectionMatch[1]) {
+      for (const rawLine of skillsSectionMatch[1].split("\n")) {
+        const line = rawLine.trim();
+        if (!line || /^[^:]{2,40}:\s*.+$/.test(line)) continue; // already handled by step 1
+        const tokens = line.split(/[,•|/\u2022\u25E6\u25AA·]|\s{2,}/);
+        for (const token of tokens) {
+          addSkill(token, "Core Skills");
+        }
+      }
+    }
+
+    // 3. Precompiled Multi-Domain Taxonomy Dictionary
     for (const [skillName, { regex, category }] of Object.entries(SKILL_TAXONOMY)) {
-      if (regex.test(text)) {
+      if (regex.test(text) && !seenLower.has(skillName.toLowerCase())) {
+        seenLower.add(skillName.toLowerCase());
         skillsMap.set(skillName, category);
       }
     }
@@ -372,10 +423,10 @@ export class ResumeParserService {
    */
   extractExperience(text: string): IResumeExperience[] {
     const experienceList: IResumeExperience[] = [];
-    
+
     // Check if there is an explicit Experience section
     const expSectionMatch = text.match(
-      /(?:work\s+experience|professional\s+experience|experience|employment\s+history|internships?)\s*[:\n\-]([\s\S]*?)(?=\n\s*(?:projects?|key\s+projects?|personal\s+projects?|technical\s+projects?|education|academic(?:s|\s+background)?|skills?|technical\s+skills|certifications?|achievements?|\b[A-Z\s]{4,}\b\n|$))/i
+      /(?:work\s+experience|professional\s+experience|experience|employment\s+history|internships?)\s*[:\n\-]([\s\S]*?)(?=\n\s*(?:projects?|key\s+projects?|personal\s+projects?|technical\s+projects?|education|academic(?:s|\s+background)?|skills?|technical\s+skills|areas\s+of\s+expertise|core\s+competencies|certifications?|achievements?|(?:career\s+|key\s+)?highlights?)\s*(?:[:\n\-]|$)|$)/i
     );
 
     // CRITICAL: If there is no explicit work experience section (e.g. for freshers/students),
@@ -385,8 +436,92 @@ export class ResumeParserService {
     }
 
     const targetText = expSectionMatch[1];
-    const lines = targetText.split("\n");
+    const lines = targetText.split("\n").map((l) => l.trim()).filter(Boolean);
 
+    const dateRangePattern =
+      /(?:^|\b|(?<=[a-z]))((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}|\d{4})\s*(?:[-–—]|to)\s*((?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+\d{4}|\d{4}|Present|Current)\b/i;
+
+    const bulletPrefixRegex = /^[•\u2022\u25E6\u25AA\*\-·]\s*/;
+
+    // 1. Date-Range Driven Block Extraction (works for both tech and non-tech roles)
+    const dateLineIndices: number[] = [];
+    for (let i = 0; i < lines.length; i++) {
+      if (!bulletPrefixRegex.test(lines[i]) && dateRangePattern.test(lines[i])) {
+        dateLineIndices.push(i);
+      }
+    }
+
+    if (dateLineIndices.length > 0) {
+      for (let idx = 0; idx < dateLineIndices.length; idx++) {
+        const lineIdx = dateLineIndices[idx];
+        const nextDateIdx = idx + 1 < dateLineIndices.length ? dateLineIndices[idx + 1] : lines.length;
+        const dateLine = lines[lineIdx];
+        const dateMatch = dateLine.match(dateRangePattern)!;
+        const beforeDate = dateLine.slice(0, dateMatch.index).replace(/[-–—|,\s]+$/, "").trim();
+
+        let jobTitle = beforeDate;
+        let companyName = "Company";
+        let location: string | undefined;
+
+        const prevLine = lineIdx > 0 && !bulletPrefixRegex.test(lines[lineIdx - 1]) ? lines[lineIdx - 1] : "";
+        const prevPrevLine =
+          lineIdx > 1 && !bulletPrefixRegex.test(lines[lineIdx - 2]) ? lines[lineIdx - 2] : "";
+
+        if (jobTitle && prevLine) {
+          // Format: "Company | Location" on prevLine, "Role Title   Aug 2025 - Oct 2026" on dateLine
+          const pipeParts = prevLine.split(/\s*\|\s*/);
+          companyName = pipeParts[0].trim();
+          if (pipeParts.length > 1) {
+            location = pipeParts.slice(1).join(", ").trim();
+          }
+        } else if (!jobTitle && prevLine) {
+          // Format: "Company | Location" on prevPrevLine, "Role Title" on prevLine, "Aug 2025 - Oct 2026" on dateLine
+          jobTitle = prevLine;
+          if (prevPrevLine) {
+            const pipeParts = prevPrevLine.split(/\s*\|\s*/);
+            companyName = pipeParts[0].trim();
+            if (pipeParts.length > 1) {
+              location = pipeParts.slice(1).join(", ").trim();
+            }
+          }
+        } else if (jobTitle && jobTitle.includes("|")) {
+          const pipeParts = jobTitle.split(/\s*\|\s*/);
+          companyName = pipeParts[0].trim();
+          jobTitle = pipeParts[1].trim();
+        }
+
+        // Collect bullets until the next job's header line
+        const blockEnd = nextDateIdx < lines.length && !bulletPrefixRegex.test(lines[nextDateIdx - 1])
+          ? nextDateIdx - 1
+          : nextDateIdx;
+
+        const bullets: string[] = [];
+        for (let b = lineIdx + 1; b < blockEnd; b++) {
+          const bLine = lines[b];
+          if (bulletPrefixRegex.test(bLine)) {
+            bullets.push(bLine.replace(bulletPrefixRegex, "").trim());
+          } else if (bullets.length > 0) {
+            // Continuation line for wrapped bullet
+            bullets[bullets.length - 1] = `${bullets[bullets.length - 1]} ${bLine}`.trim();
+          }
+        }
+
+        experienceList.push({
+          jobTitle: jobTitle || "Role",
+          companyName,
+          location,
+          startDate: dateMatch[1].trim(),
+          endDate: dateMatch[2].trim(),
+          isCurrent: /present|current/i.test(dateMatch[2]),
+          description: bullets.join(" ").slice(0, 500) || undefined,
+          bullets,
+        } as any);
+      }
+
+      return experienceList;
+    }
+
+    // 2. Fallback keyword-based extraction if no date ranges were detected
     const titleKeywords = [
       "Software Engineer",
       "Frontend Developer",
@@ -402,15 +537,17 @@ export class ResumeParserService {
       "Engineering Manager",
       "Software Developer",
       "Web Developer",
+      "Marketing Executive",
+      "Operations Supervisor",
+      "Supervisor",
+      "Executive",
+      "Manager",
+      "Analyst",
       "Intern",
     ];
 
-    const dateRangePattern =
-      /\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|\d{4})\s*[-–to]\s*(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?|\d{4}|Present)\b/i;
-
     for (let i = 0; i < lines.length; i++) {
-      const line = lines[i].trim();
-      // Skip if this line is in summary header
+      const line = lines[i];
       if (/^(?:summary|professional\s+summary|profile|about\s+me|career\s+objective|objective)\b/i.test(line)) {
         continue;
       }
@@ -420,7 +557,6 @@ export class ResumeParserService {
           const contextBlock = lines.slice(Math.max(0, i - 1), Math.min(lines.length, i + 4)).join(" ");
           const dateMatch = contextBlock.match(dateRangePattern);
 
-          // Infer company name from nearby uppercase words
           let companyName = "Company";
           const compMatch = contextBlock.match(/(?:at|@|with)\s+([A-Za-z0-9\s&.-]+)/i);
           if (compMatch) {
@@ -689,7 +825,7 @@ export class ResumeParserService {
   extractCertifications(text: string): IResumeCertification[] {
     const certs: IResumeCertification[] = [];
     const certSectionMatch = text.match(
-      /(?:certifications?\s*(?:&|and)\s*achievements?|achievements?\s*(?:&|and)\s*certifications?|certifications?|certificates?|licenses?|achievements?|honors?\s*(?:&|and)\s*awards?|honors?|awards?|key\s+achievements?|extracurricular\s+activities?)\s*[:\n\-]([\s\S]*?)(?=\n\s*(?:education|skills?|technical\s+skills|projects?|experience|work\s+experience)\s*[:\n\-]|$)/i
+      /(?:certifications?\s*(?:&|and)\s*achievements?|achievements?\s*(?:&|and)\s*certifications?|certifications?|certificates?|licenses?|achievements?|honors?\s*(?:&|and)\s*awards?|honors?|awards?|key\s+achievements?|(?:career\s+|key\s+)?highlights?|extracurricular\s+activities?)\s*[:\n\-]([\s\S]*?)(?=\n\s*(?:education|skills?|technical\s+skills|areas\s+of\s+expertise|projects?|experience|work\s+experience)\s*[:\n\-]|$)/i
     );
 
     if (!certSectionMatch || !certSectionMatch[1]) {
@@ -762,13 +898,13 @@ export class ResumeParserService {
     // Summary extraction (look for dedicated summary/profile section, avoid education/achievements)
     let summary: string | null = null;
     const summaryHeaderMatch = text.match(
-      /(?:professional\s+summary|executive\s+summary|summary|profile|about\s+me|career\s+objective|objective)\s*[:\n\-]\s*([\s\S]{20,400}?)(?=\n\s*(?:skills|technical\s+skills|experience|work\s+experience|education|projects|achievements|certifications|$))/i
+      /(?:professional\s+summary|executive\s+summary|summary|profile|about\s+me|career\s+objective|objective)\s*[:\n\-]\s*([\s\S]{20,1200}?)(?=\n\s*(?:skills|technical\s+skills|areas\s+of\s+expertise|core\s+competencies|expertise|experience|work\s+experience|professional\s+experience|education|projects|achievements|(?:career\s+|key\s+)?highlights|certifications|$))/i
     );
 
     if (summaryHeaderMatch && summaryHeaderMatch[1]) {
       const cleanSummary = summaryHeaderMatch[1].replace(/\s+/g, " ").trim();
-      if (!/^(?:achievements?|education|experience|skills?)\b/i.test(cleanSummary) && cleanSummary.length > 20) {
-        summary = cleanSummary.slice(0, 350);
+      if (!/^(?:achievements?|education|experience|skills?|highlights?)\b/i.test(cleanSummary) && cleanSummary.length > 20) {
+        summary = cleanSummary.slice(0, 600);
       }
     }
 

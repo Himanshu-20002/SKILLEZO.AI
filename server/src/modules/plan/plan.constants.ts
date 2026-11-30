@@ -13,6 +13,7 @@ export const PLAN_CONFIG = {
     tagline: "Essential AI career launchpad with 1,000 welcome tokens",
     features: [
       "1,000 Free AI Tokens (One-time welcome quota)",
+      "1 Master Resume + 1 Free Tailored Resume",
       "Full ATS Resume Diagnostic Score",
       "Career GPS Skill Roadmap",
       "Interactive AI Mock Interview (1 trial session)",
@@ -29,10 +30,10 @@ export const PLAN_CONFIG = {
     priceMonthly: 199,
     priceYearly: 199,
     currency: "INR",
-    tagline: "7 days of intensive interview prep & resume tailoring with 15,000 tokens",
+    tagline: "2 Tailored Resumes (+ existing Master Resume) & 7 days of interview prep with 15,000 tokens",
     features: [
+      "2 Tailored Resumes (plus existing Master Resume)",
       "15,000 AI Tokens for 7 Days (One-time payment)",
-      "AI Resume Tailoring for 20+ Job Postings",
       "AI Mock Interviews Across 10+ Tech Roles",
       "All Senior Staff Engineer Model Answers Unlocked",
       "Instant ATS Keyword Gap & Skill Diagnostic Visualizer",

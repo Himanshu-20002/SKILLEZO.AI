@@ -45,7 +45,7 @@ export const TailoringPaywallModal: React.FC<TailoringPaywallModalProps> = ({
               Unlock 1-Click AI Resume Tailoring
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">
-              Your free plan includes 1 Master Resume & 1 Basic ATS match check. Upgrade to generate customized resumes tailored to match specific job descriptions.
+              Your free plan includes 1 Master Resume &amp; 1 Free Tailored Resume. Upgrade to the ₹199 plan for 2 Tailored Resumes (plus your Master Resume), or go Pro for unlimited.
             </p>
           </div>
         </div>
@@ -53,13 +53,13 @@ export const TailoringPaywallModal: React.FC<TailoringPaywallModalProps> = ({
         {/* Feature Highlights Card */}
         <div className="rounded-2xl bg-slate-50 dark:bg-slate-950/50 border border-slate-200/80 dark:border-slate-800 p-4 space-y-2.5">
           <span className="block text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-            Included with Pro & Sprint Pass:
+            Included with ₹199 Pass &amp; Pro:
           </span>
 
           <div className="space-y-2 text-xs">
             <div className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
               <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0 mt-0.5" />
-              <span><strong>Unlimited Tailored Resumes:</strong> Customize your resume for 20+ different job postings with 1 click.</span>
+              <span><strong>2 Tailored Resumes (₹199) / Unlimited (Pro):</strong> Keep your existing Master Resume and tailor dedicated versions per role.</span>
             </div>
 
             <div className="flex items-start gap-2 text-slate-700 dark:text-slate-300">
@@ -84,8 +84,8 @@ export const TailoringPaywallModal: React.FC<TailoringPaywallModalProps> = ({
             <div className="flex items-center gap-2">
               <Zap className="w-4 h-4 text-amber-300 group-hover:scale-110 transition-transform" />
               <div className="text-left">
-                <span className="block font-black">7-Day Job Hunt & Interview Sprint Pass</span>
-                <span className="block text-[10px] text-indigo-100 font-normal">One-time payment • No auto-renewal</span>
+                <span className="block font-black">7-Day Job Hunt &amp; Interview Sprint Pass</span>
+                <span className="block text-[10px] text-indigo-100 font-normal">2 Tailored Resumes (+ Master Resume) • No auto-renewal</span>
               </div>
             </div>
             <span className="text-sm font-black bg-white/20 px-2.5 py-1 rounded-xl">₹199</span>

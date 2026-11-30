@@ -28,8 +28,8 @@ export const SUPERPOWER_CARDS: SuperpowerCard[] = [
   {
     id: 'resume-studio',
     title: 'AI Resume Studio',
-    subtitle: 'Tailor in 30 Seconds',
-    description: 'Upload your resume to get instant deterministic ATS parsing, keyword gap scoring, and one-click bullet improvements benchmarked against top tech roles.',
+    subtitle: '1 Free Tailored Resume Included',
+    description: 'Upload your Master Resume to get instant ATS scoring, 1 Free job-tailored resume variant, and one-click bullet improvements.',
     iconName: 'FileText',
     accentColor: '#3D5AFE',
     gradient: 'from-[#3D5AFE]/20 via-[#3D5AFE]/5 to-transparent',

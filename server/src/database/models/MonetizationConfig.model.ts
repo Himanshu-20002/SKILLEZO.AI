@@ -19,6 +19,8 @@ export interface IInterviewQuotas {
 
 export interface IResumeQuotas {
   freeMaxResumes: number;
+  freeTailoredResumesLimit: number;
+  sprintPassTailoredResumesLimit: number;
   freeMonthlyAtsScans: number;
   lockDocxExportForFree: boolean;
   lockCoverLetterAiForFree: boolean;
@@ -81,6 +83,8 @@ export const DEFAULT_MONETIZATION_CONFIG = {
   },
   resumeQuotas: {
     freeMaxResumes: 1,
+    freeTailoredResumesLimit: 1,
+    sprintPassTailoredResumesLimit: 2,
     freeMonthlyAtsScans: 1,
     lockDocxExportForFree: true,
     lockCoverLetterAiForFree: true,
@@ -128,6 +132,8 @@ const monetizationConfigSchema = new Schema<IMonetizationConfig>(
     },
     resumeQuotas: {
       freeMaxResumes: { type: Number, default: 1, min: 0 },
+      freeTailoredResumesLimit: { type: Number, default: 1, min: 0 },
+      sprintPassTailoredResumesLimit: { type: Number, default: 2, min: 1 },
       freeMonthlyAtsScans: { type: Number, default: 1, min: 0 },
       lockDocxExportForFree: { type: Boolean, default: true },
       lockCoverLetterAiForFree: { type: Boolean, default: true },
