@@ -1,6 +1,6 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Sparkles,
@@ -9,8 +9,12 @@ import {
   ArrowUpRight,
   Calendar,
   ShieldCheck,
+  Download,
+  Loader2,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { ResumePortfolioItem } from '@/types/resume';
+import { resumeService } from '@/services/resume.service';
 
 interface MasterResumeCardProps {
   master: ResumePortfolioItem;
@@ -29,6 +33,30 @@ export const MasterResumeCard: React.FC<MasterResumeCardProps> = ({
   onSelect,
   onOpenEditor,
 }) => {
+  const [downloadingOriginal, setDownloadingOriginal] = useState(false);
+
+  const handleDownloadOriginal = async () => {
+    if (downloadingOriginal) return;
+    setDownloadingOriginal(true);
+    try {
+      const blob = await resumeService.getResumeBlob(master.id, false);
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const baseName = (master.displayName || 'original-resume').replace(/\.pdf$/i, '');
+      a.href = url;
+      a.download = `${baseName}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success('Original uploaded resume downloaded.');
+    } catch {
+      toast.error('Original uploaded PDF is not available for this resume.');
+    } finally {
+      setDownloadingOriginal(false);
+    }
+  };
+
   const formattedDate = master.updatedAt
     ? new Date(master.updatedAt).toLocaleDateString(undefined, {
         month: 'short',
@@ -65,17 +93,36 @@ export const MasterResumeCard: React.FC<MasterResumeCardProps> = ({
 
           </div>
 
-          {/* Sync CTA Button */}
-          <button
-            onClick={onSync}
-            disabled={syncing}
-            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/80 transition-colors disabled:opacity-50 cursor-pointer"
-            title="Sync with Career Profile facts"
-            aria-label="Synchronize Master Resume with Profile"
-          >
-            <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-orange-600' : 'text-orange-500'}`} />
-            <span className="hidden sm:inline">Sync</span>
-          </button>
+          {/* Top-Right Actions: Download Original & Sync */}
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleDownloadOriginal}
+              disabled={downloadingOriginal}
+              data-testid="btn-download-original-resume"
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/80 transition-colors disabled:opacity-50 cursor-pointer"
+              title="Download original uploaded resume file"
+              aria-label="Download original uploaded resume"
+            >
+              {downloadingOriginal ? (
+                <Loader2 className="w-3 h-3 animate-spin text-orange-500" />
+              ) : (
+                <Download className="w-3 h-3 text-orange-500" />
+              )}
+              <span className="hidden sm:inline">Original</span>
+            </button>
+
+            <button
+              onClick={onSync}
+              disabled={syncing}
+              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-100/60 dark:hover:bg-amber-900/40 border border-amber-200 dark:border-amber-800/80 transition-colors disabled:opacity-50 cursor-pointer"
+              title="Sync with Career Profile facts"
+              aria-label="Synchronize Master Resume with Profile"
+            >
+              <RefreshCw className={`w-3 h-3 ${syncing ? 'animate-spin text-orange-600' : 'text-orange-500'}`} />
+              <span className="hidden sm:inline">Sync</span>
+            </button>
+          </div>
         </div>
 
         {/* Title */}

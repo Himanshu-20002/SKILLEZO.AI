@@ -60,9 +60,15 @@ export function Hero({ onGetScore }: HeroProps) {
         {/* left: kinetic headline */}
         <div className="lg:col-span-7 text-center sm:text-left">
           <Reveal delay={0.1}>
-            <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] sm:text-xs tracking-[0.15em] uppercase text-[#00D9C0]">
-              <Sparkles className="h-3.5 w-3.5" /> AI Career Intelligence
-            </span>
+            <div className="flex flex-col items-center sm:items-start gap-2.5">
+              <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3.5 py-1.5 text-[11px] sm:text-xs tracking-[0.15em] uppercase text-[#00D9C0]">
+                <Sparkles className="h-3.5 w-3.5" /> AI Career Intelligence
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#00D9C0]/30 bg-[#00D9C0]/10 px-3.5 py-1.5 text-[11px] sm:text-xs font-medium tracking-[0.12em] uppercase text-white/90">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#00D9C0] animate-pulse" />
+                Open for Beta Test Users
+              </span>
+            </div>
           </Reveal>
 
           <h1 className="mt-5 font-display font-black tracking-tighter leading-[1.02] sm:leading-[0.95] text-4xl sm:text-6xl lg:text-7xl text-white">

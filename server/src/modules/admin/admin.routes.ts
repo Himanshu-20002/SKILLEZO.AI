@@ -13,10 +13,11 @@ router.use(requireAuth, requireRole([UserRole.ADMIN]));
 // 1. Live system & platform metrics
 router.get("/metrics", asyncHandler(AdminController.getMetrics));
 
-// 2. User directory & role/status moderation
+// 2. User directory & role/status/plan moderation
 router.get("/users", asyncHandler(AdminController.getUsers));
 router.patch("/users/:userId/role", asyncHandler(AdminController.updateUserRole));
 router.patch("/users/:userId/status", asyncHandler(AdminController.updateUserStatus));
+router.patch("/users/:userId/plan", asyncHandler(AdminController.updateUserPlan));
 router.delete("/users/:userId", asyncHandler(AdminController.deleteUser));
 
 // 3. Job catalog & on-demand sync

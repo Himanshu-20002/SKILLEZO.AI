@@ -4,6 +4,12 @@ import { ResumeModel } from "@/database/models/Resume.model";
 import { ApplicationModel } from "@/database/models/Application.model";
 import { ProfileModel } from "@/database/models/Profile.model";
 import { VerificationModel } from "@/database/models/Verification.model";
+import { SubscriptionModel, PlanTier, SubscriptionStatus } from "@/database/models/Subscription.model";
+import { TokenAccountModel } from "@/database/models/TokenAccount.model";
+import { TokenUsageLogModel, TokenFeature } from "@/database/models/TokenUsageLog.model";
+import { planService } from "@/modules/plan/plan.service";
+import { PLAN_CONFIG } from "@/modules/plan/plan.constants";
+import { BILLING_PLANS } from "@/modules/billing/billing.constants";
 import { JobIngestionCron } from "@/modules/job-ingestion/job-ingestion.cron";
 import { UserRole, AccountStatus, JobStatus, JobSourceType } from "@/core/constants/enums";
 import { AppError } from "@/core/utils/AppError";
@@ -16,6 +22,7 @@ import {
   AdminUserQuery,
   AdminJobQuery,
   AdminResumeQuery,
+  AdminPlanKey,
 } from "./admin.dto";
 
 export class AdminService {
@@ -175,17 +182,57 @@ export class AdminService {
         .toArray(),
     ]);
 
-    const users = rawUsers.map((u: any) => ({
-      id: u.id || u._id?.toString(),
-      email: u.email,
-      name: u.name || u.email?.split("@")[0] || "User",
-      role: u.email?.toLowerCase() === SUPER_ADMIN_EMAIL ? UserRole.ADMIN : (u.role || UserRole.CANDIDATE),
-      accountStatus: u.accountStatus || AccountStatus.ACTIVE,
-      emailVerified: Boolean(u.emailVerified),
-      createdAt: u.createdAt || new Date(),
-      lastLoginAt: u.lastLoginAt || null,
-      image: u.image || null,
-    }));
+    const userIds = rawUsers
+      .map((u: any) => u.id || u._id?.toString())
+      .filter(Boolean);
+
+    const [subscriptions, tokenAccounts] = await Promise.all([
+      userIds.length > 0 ? SubscriptionModel.find({ userId: { $in: userIds } }).lean() : Promise.resolve([]),
+      userIds.length > 0 ? TokenAccountModel.find({ userId: { $in: userIds } }).lean() : Promise.resolve([]),
+    ]);
+
+    const subMap = new Map<string, any>(subscriptions.map((s: any) => [s.userId, s]));
+    const tokenMap = new Map<string, any>(tokenAccounts.map((t: any) => [t.userId, t]));
+
+    const users = rawUsers.map((u: any) => {
+      const uid = u.id || u._id?.toString();
+      const sub = subMap.get(uid);
+      const tok = tokenMap.get(uid);
+      const tier = (sub?.tier as PlanTier) || PlanTier.FREE;
+      const isSprintPass = Boolean(sub?.metadata?.isSprintPass);
+      const planKey: AdminPlanKey =
+        tier === PlanTier.ENTERPRISE
+          ? "ENTERPRISE"
+          : tier === PlanTier.PRO
+          ? isSprintPass
+            ? "SPRINT_PASS"
+            : sub?.billingCycle === "YEARLY"
+            ? "PRO_YEARLY"
+            : "PRO_MONTHLY"
+          : "FREE";
+
+      return {
+        id: uid,
+        email: u.email,
+        name: u.name || u.email?.split("@")[0] || "User",
+        role: u.email?.toLowerCase() === SUPER_ADMIN_EMAIL ? UserRole.ADMIN : (u.role || UserRole.CANDIDATE),
+        accountStatus: u.accountStatus || AccountStatus.ACTIVE,
+        emailVerified: Boolean(u.emailVerified),
+        createdAt: u.createdAt || new Date(),
+        lastLoginAt: u.lastLoginAt || null,
+        image: u.image || null,
+        plan: {
+          planKey,
+          tier,
+          isSprintPass,
+          status: sub?.status || SubscriptionStatus.ACTIVE,
+          billingCycle: sub?.billingCycle || null,
+          currentPeriodEnd: sub?.currentPeriodEnd || null,
+          remainingTokens: tok?.remainingTokens ?? PLAN_CONFIG[PlanTier.FREE].tokenAllowance,
+          totalAllowance: tok?.totalAllowance ?? PLAN_CONFIG[PlanTier.FREE].tokenAllowance,
+        },
+      };
+    });
 
     return {
       users,
@@ -296,6 +343,155 @@ export class AdminService {
       id: userId,
       email: targetUser.email,
       accountStatus: newStatus,
+      updated: true,
+    };
+  }
+
+  /**
+   * Manually upgrade or change a user's subscription plan and token allowance from the Admin Panel
+   */
+  public static async updateUserPlan(
+    userId: string,
+    planKey: AdminPlanKey,
+    adminEmail: string,
+    reason?: string
+  ) {
+    const userColl = this.getUserCollection();
+    const targetUser = await userColl.findOne(this.getUserQuery(userId));
+
+    if (!targetUser) {
+      throw new AppError("User not found", HTTP_STATUS.NOT_FOUND, ERROR_CODES.NOT_FOUND);
+    }
+
+    const canonicalUserId = targetUser.id || targetUser._id?.toString();
+    const { tokenAccount } = await planService.getOrCreateAccount(canonicalUserId);
+    const balanceBefore = tokenAccount.remainingTokens;
+
+    const PLAN_PRESETS: Record<
+      AdminPlanKey,
+      {
+        tier: PlanTier;
+        billingCycle: "MONTHLY" | "YEARLY" | null;
+        daysValid: number | null;
+        isSprintPass: boolean;
+        cancelAtPeriodEnd: boolean;
+        allowance: number;
+        label: string;
+      }
+    > = {
+      FREE: {
+        tier: PlanTier.FREE,
+        billingCycle: null,
+        daysValid: null,
+        isSprintPass: false,
+        cancelAtPeriodEnd: false,
+        allowance: PLAN_CONFIG[PlanTier.FREE].tokenAllowance,
+        label: PLAN_CONFIG[PlanTier.FREE].name,
+      },
+      SPRINT_PASS: {
+        tier: PlanTier.PRO,
+        billingCycle: "MONTHLY",
+        daysValid: 7,
+        isSprintPass: true,
+        cancelAtPeriodEnd: true,
+        allowance: BILLING_PLANS.SPRINT_PASS.tokenAllowance,
+        label: BILLING_PLANS.SPRINT_PASS.name,
+      },
+      PRO_MONTHLY: {
+        tier: PlanTier.PRO,
+        billingCycle: "MONTHLY",
+        daysValid: 30,
+        isSprintPass: false,
+        cancelAtPeriodEnd: false,
+        allowance: BILLING_PLANS.PRO_MONTHLY.tokenAllowance,
+        label: BILLING_PLANS.PRO_MONTHLY.name,
+      },
+      PRO_YEARLY: {
+        tier: PlanTier.PRO,
+        billingCycle: "YEARLY",
+        daysValid: 365,
+        isSprintPass: false,
+        cancelAtPeriodEnd: false,
+        allowance: BILLING_PLANS.PRO_YEARLY.tokenAllowance,
+        label: BILLING_PLANS.PRO_YEARLY.name,
+      },
+      ENTERPRISE: {
+        tier: PlanTier.ENTERPRISE,
+        billingCycle: "YEARLY",
+        daysValid: 365,
+        isSprintPass: false,
+        cancelAtPeriodEnd: false,
+        allowance: PLAN_CONFIG[PlanTier.ENTERPRISE].tokenAllowance,
+        label: PLAN_CONFIG[PlanTier.ENTERPRISE].name,
+      },
+    };
+
+    const preset = PLAN_PRESETS[planKey];
+    const currentPeriodEnd = preset.daysValid
+      ? new Date(Date.now() + preset.daysValid * 24 * 60 * 60 * 1000)
+      : null;
+
+    const updatedSubscription = await SubscriptionModel.findOneAndUpdate(
+      { userId: canonicalUserId },
+      {
+        tier: preset.tier,
+        status: SubscriptionStatus.ACTIVE,
+        billingCycle: preset.billingCycle,
+        currentPeriodEnd,
+        cancelAtPeriodEnd: preset.cancelAtPeriodEnd,
+        $set: {
+          "metadata.isSprintPass": preset.isSprintPass,
+          "metadata.upgradedByAdminEmail": adminEmail,
+          "metadata.adminUpgradeReason": reason || "Admin panel plan update",
+          "metadata.lastUpgradedAt": new Date(),
+        },
+      },
+      { new: true, upsert: true }
+    );
+
+    const updatedTokens = await TokenAccountModel.findOneAndUpdate(
+      { userId: canonicalUserId },
+      {
+        tier: preset.tier,
+        totalAllowance: preset.allowance,
+        consumedTokens: 0,
+        remainingTokens: preset.allowance + (tokenAccount.bonusTokens || 0),
+        lastRefillAt: new Date(),
+      },
+      { new: true }
+    );
+
+    const balanceAfter = updatedTokens?.remainingTokens ?? preset.allowance;
+
+    await TokenUsageLogModel.create({
+      userId: canonicalUserId,
+      feature: TokenFeature.PLAN_UPGRADE,
+      tokensDeducted: 0,
+      balanceBefore,
+      balanceAfter,
+      description: `Admin (${adminEmail}) set plan to ${preset.label}${reason ? ` — ${reason}` : ""}`,
+      metadata: {
+        planKey,
+        tier: preset.tier,
+        isSprintPass: preset.isSprintPass,
+        upgradedByAdminEmail: adminEmail,
+        reason: reason || null,
+      },
+    });
+
+    return {
+      id: canonicalUserId,
+      email: targetUser.email,
+      plan: {
+        planKey,
+        tier: preset.tier,
+        isSprintPass: preset.isSprintPass,
+        status: updatedSubscription.status,
+        billingCycle: updatedSubscription.billingCycle || null,
+        currentPeriodEnd: updatedSubscription.currentPeriodEnd || null,
+        remainingTokens: balanceAfter,
+        totalAllowance: preset.allowance,
+      },
       updated: true,
     };
   }

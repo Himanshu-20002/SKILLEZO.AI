@@ -59,11 +59,17 @@ export function DashboardFooter() {
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pr-0 lg:pr-24">
           {/* Corporate Attribution & Pedigree */}
           <div className="space-y-1 text-center sm:text-left">
-            <p className="text-xs font-medium text-slate-700 dark:text-white/80">
-              © {new Date().getFullYear()}{' '}
-              <span className="font-semibold text-slate-900 dark:text-white">Skillezo</span>. All rights
-              reserved.
-            </p>
+            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+              <p className="text-xs font-medium text-slate-700 dark:text-white/80">
+                © {new Date().getFullYear()}{' '}
+                <span className="font-semibold text-slate-900 dark:text-white">Skillezo</span>. All rights
+                reserved.
+              </p>
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-500/25 bg-teal-500/10 px-2 py-0.5 text-[10px] font-medium text-teal-700 dark:text-[#00D9C0]">
+                <span className="h-1.5 w-1.5 rounded-full bg-teal-500 dark:bg-[#00D9C0]" />
+                Beta · Open for Test Users
+              </span>
+            </div>
             <p className="text-[11px] text-slate-500 dark:text-white/40 leading-relaxed">
               A product of{' '}
               <span className="font-medium text-slate-600 dark:text-white/60">SKILLEDHYRE LABS</span>, a unit

@@ -34,6 +34,19 @@ export interface PlatformMetrics {
   };
 }
 
+export type AdminPlanKey = "FREE" | "SPRINT_PASS" | "PRO_MONTHLY" | "PRO_YEARLY" | "ENTERPRISE";
+
+export interface AdminUserPlan {
+  planKey: AdminPlanKey;
+  tier: "FREE" | "PRO" | "ENTERPRISE";
+  isSprintPass: boolean;
+  status: string;
+  billingCycle?: string | null;
+  currentPeriodEnd?: string | null;
+  remainingTokens: number;
+  totalAllowance: number;
+}
+
 export interface AdminUserItem {
   id: string;
   email: string;
@@ -44,6 +57,7 @@ export interface AdminUserItem {
   createdAt: string;
   lastLoginAt?: string | null;
   image?: string | null;
+  plan?: AdminUserPlan;
 }
 
 export interface AdminJobItem {
@@ -165,6 +179,20 @@ class AdminService {
     const res = await apiFetch<{ success: boolean; data: any }>(`/api/admin/users/${userId}/status`, {
       method: "PATCH",
       body: JSON.stringify({ status }),
+    });
+    return res.data;
+  }
+
+  async updateUserPlan(
+    userId: string,
+    payload: { planKey: AdminPlanKey; reason?: string }
+  ): Promise<{ id: string; email: string; plan: AdminUserPlan; updated: boolean }> {
+    const res = await apiFetch<{
+      success: boolean;
+      data: { id: string; email: string; plan: AdminUserPlan; updated: boolean };
+    }>(`/api/admin/users/${userId}/plan`, {
+      method: "PATCH",
+      body: JSON.stringify(payload),
     });
     return res.data;
   }

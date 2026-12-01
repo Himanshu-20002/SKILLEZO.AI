@@ -6,6 +6,7 @@ import {
   adminUserQuerySchema,
   updateUserRoleSchema,
   updateUserStatusSchema,
+  updateUserPlanSchema,
   adminJobQuerySchema,
   updateJobStatusSchema,
   adminResumeQuerySchema,
@@ -34,6 +35,14 @@ export class AdminController {
     const userId = String(req.params.userId);
     const { status } = updateUserStatusSchema.parse(req.body);
     const result = await AdminService.updateUserStatus(userId, status);
+    res.status(HTTP_STATUS.OK).json(successResponse(result));
+  }
+
+  public static async updateUserPlan(req: Request, res: Response): Promise<void> {
+    const userId = String(req.params.userId);
+    const { planKey, reason } = updateUserPlanSchema.parse(req.body);
+    const adminEmail = (req as any).user?.email || "admin@skillezo.ai";
+    const result = await AdminService.updateUserPlan(userId, planKey, adminEmail, reason);
     res.status(HTTP_STATUS.OK).json(successResponse(result));
   }
 

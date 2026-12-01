@@ -23,6 +23,23 @@ export const updateUserStatusSchema = z.object({
 
 export type UpdateUserStatusDto = z.infer<typeof updateUserStatusSchema>;
 
+export const ADMIN_PLAN_KEYS = [
+  "FREE",
+  "SPRINT_PASS",
+  "PRO_MONTHLY",
+  "PRO_YEARLY",
+  "ENTERPRISE",
+] as const;
+
+export type AdminPlanKey = (typeof ADMIN_PLAN_KEYS)[number];
+
+export const updateUserPlanSchema = z.object({
+  planKey: z.enum(ADMIN_PLAN_KEYS),
+  reason: z.string().trim().max(250).optional(),
+});
+
+export type UpdateUserPlanDto = z.infer<typeof updateUserPlanSchema>;
+
 export const adminJobQuerySchema = z.object({
   page: z.coerce.number().min(1).default(1),
   limit: z.coerce.number().min(1).max(100).default(20),
