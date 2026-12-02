@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { RefreshCw, Zap, Sparkles } from 'lucide-react';
+import { RefreshCw, Zap, Sparkles, MessageCircle } from 'lucide-react';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { PageHeader } from '@/components/dashboard/common/PageHeader';
 import { PlanUsageGauge } from '@/components/dashboard/plan/PlanUsageGauge';
@@ -14,6 +14,11 @@ import {
   TokenUsageLogItem,
 } from '@/services/plan.service';
 import { billingService } from '@/services/billing.service';
+import {
+  RAZORPAY_CHECKOUT_ENABLED,
+  BETA_WHATSAPP_NUMBER,
+  getBetaUpgradeWhatsAppUrl,
+} from '@/lib/billing-config';
 import { toast } from 'sonner';
 
 export default function PlanAndUsagePage() {
@@ -76,13 +81,21 @@ export default function PlanAndUsagePage() {
   const handleUpgradeClick = async (tier = 'PRO') => {
     if (tier === 'ENTERPRISE') {
       toast.info('Enterprise Tier Inquiry', {
-        description: 'Please contact support@skillezo.ai for institutional placement bulk packages.',
+        description: `Contact us on WhatsApp (${BETA_WHATSAPP_NUMBER}) or support@skillezo.ai for institutional packages.`,
       });
       return;
     }
 
     const billingCycle = tier === 'SPRINT_PASS' ? 'SPRINT_PASS' : 'MONTHLY';
     const planName = tier === 'SPRINT_PASS' ? '7-Day Sprint Pass' : 'SKILLEZO Pro';
+
+    if (!RAZORPAY_CHECKOUT_ENABLED) {
+      toast.info('Online checkout is paused for Beta Launch', {
+        description: `Message us on WhatsApp (${BETA_WHATSAPP_NUMBER}) to upgrade to ${planName}.`,
+      });
+      window.open(getBetaUpgradeWhatsAppUrl(planName), '_blank', 'noopener,noreferrer');
+      return;
+    }
 
     try {
       toast.loading(`Initiating secure checkout for ${planName}...`, { id: 'checkout-toast' });
@@ -144,6 +157,28 @@ export default function PlanAndUsagePage() {
           </div>
         ) : plan ? (
           <>
+            {!RAZORPAY_CHECKOUT_ENABLED && (
+              <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 dark:bg-emerald-500/10 px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="space-y-0.5">
+                  <p className="text-xs font-bold text-emerald-800 dark:text-emerald-300">
+                    Beta Launch — Direct WhatsApp Upgrades Enabled
+                  </p>
+                  <p className="text-xs text-emerald-700/90 dark:text-emerald-200/80">
+                    Online payment gateway is paused during Beta. Message us on WhatsApp ({BETA_WHATSAPP_NUMBER}) to pay directly and get your plan activated immediately.
+                  </p>
+                </div>
+                <a
+                  href={getBetaUpgradeWhatsAppUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0 transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>WhatsApp {BETA_WHATSAPP_NUMBER}</span>
+                </a>
+              </div>
+            )}
+
             {/* 1. Hero Quota & Consumption Gauge */}
             <PlanUsageGauge plan={plan} onUpgradeClick={() => handleUpgradeClick('PRO')} />
 

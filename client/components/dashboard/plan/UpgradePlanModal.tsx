@@ -12,8 +12,15 @@ import {
   ShieldCheck,
   Flame,
   Loader2,
+  MessageCircle,
+  Lock,
 } from 'lucide-react';
 import { billingService } from '@/services/billing.service';
+import {
+  RAZORPAY_CHECKOUT_ENABLED,
+  BETA_WHATSAPP_NUMBER,
+  getBetaUpgradeWhatsAppUrl,
+} from '@/lib/billing-config';
 import { toast } from 'sonner';
 
 export interface InsufficientTokenDetails {
@@ -188,33 +195,66 @@ export const UpgradePlanModal: React.FC = () => {
             </div>
 
             {/* Actions */}
-            <div className="flex flex-col sm:flex-row items-center gap-2.5 pt-2">
-              <button
-                onClick={handleDirectUpgrade}
-                disabled={isUpgrading}
-                className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-[#3D5AFE] hover:bg-[#324ad4] text-white font-bold text-xs shadow-lg shadow-[#3D5AFE]/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60"
-              >
-                {isUpgrading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span>Processing...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="w-4 h-4" />
-                    <span>Upgrade to Pro (₹499/mo)</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
+            <div className="space-y-2.5 pt-2">
+              {!RAZORPAY_CHECKOUT_ENABLED ? (
+                <>
+                  <button
+                    type="button"
+                    disabled
+                    className="w-full py-2.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-[11px] cursor-not-allowed flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700/60"
+                  >
+                    <Lock className="w-3 h-3" />
+                    <span>Online Payment Paused (Beta)</span>
+                  </button>
+                  <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                    <a
+                      href={getBetaUpgradeWhatsAppUrl('SKILLEZO Pro')}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-lg shadow-emerald-600/20 transition-all duration-200 flex items-center justify-center gap-2"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      <span>WhatsApp {BETA_WHATSAPP_NUMBER}</span>
+                    </a>
+                    <Link
+                      href="/dashboard/plan"
+                      onClick={() => setIsOpen(false)}
+                      className="w-full sm:w-auto py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors text-center cursor-pointer"
+                    >
+                      <span>View All Plans</span>
+                    </Link>
+                  </div>
+                </>
+              ) : (
+                <div className="flex flex-col sm:flex-row items-center gap-2.5">
+                  <button
+                    onClick={handleDirectUpgrade}
+                    disabled={isUpgrading}
+                    className="w-full sm:flex-1 py-3 px-5 rounded-2xl bg-[#3D5AFE] hover:bg-[#324ad4] text-white font-bold text-xs shadow-lg shadow-[#3D5AFE]/30 transition-all duration-200 flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99] disabled:opacity-60"
+                  >
+                    {isUpgrading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span>Processing...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4" />
+                        <span>Upgrade to Pro (₹499/mo)</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
 
-              <Link
-                href="/dashboard/plan"
-                onClick={() => setIsOpen(false)}
-                className="w-full sm:w-auto py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors text-center cursor-pointer"
-              >
-                <span>View All Plans</span>
-              </Link>
+                  <Link
+                    href="/dashboard/plan"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full sm:w-auto py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700/80 text-slate-700 dark:text-slate-300 font-semibold text-xs transition-colors text-center cursor-pointer"
+                  >
+                    <span>View All Plans</span>
+                  </Link>
+                </div>
+              )}
             </div>
 
             <div className="mt-4 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">

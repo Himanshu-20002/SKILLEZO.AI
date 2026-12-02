@@ -4,7 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import { Reveal } from "@/components/site/Reveal";
 import { Button } from "@/components/ui/button";
-import { Check, Sparkles, Building2, Zap, Flame } from "lucide-react";
+import { Check, Sparkles, Building2, Zap, Flame, MessageCircle, Lock } from "lucide-react";
+import {
+  RAZORPAY_CHECKOUT_ENABLED,
+  BETA_WHATSAPP_NUMBER,
+  getBetaUpgradeWhatsAppUrl,
+} from "@/lib/billing-config";
 
 interface PricingProps {
   onGetScore: () => void;
@@ -225,7 +230,34 @@ export function Pricing({ onGetScore }: PricingProps) {
                     </div>
                   </div>
 
-                  {p.highlight ? (
+                  {p.name === "Free Explorer" ? (
+                    <Button
+                      onClick={onGetScore}
+                      className="w-full h-12 rounded-full font-semibold cursor-pointer bg-white/10 hover:bg-white/20 text-white border border-white/10"
+                    >
+                      {p.cta}
+                    </Button>
+                  ) : !RAZORPAY_CHECKOUT_ENABLED ? (
+                    <div className="space-y-2.5">
+                      <div className="flex items-center justify-center gap-1.5 text-[11px] text-[#8A90A6] text-center">
+                        <Lock className="w-3 h-3 text-white/40 shrink-0" />
+                        <span>Beta: (Online pay paused) · {BETA_WHATSAPP_NUMBER}</span>
+                      </div>
+                      <a
+                        href={getBetaUpgradeWhatsAppUrl(p.name)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className={`w-full h-12 rounded-full font-semibold text-sm transition-all duration-200 flex items-center justify-center gap-2 ${
+                          p.highlight
+                            ? "bg-gradient-to-r from-[#3D5AFE] to-[#00D9C0] hover:opacity-95 text-white shadow-lg shadow-[#3D5AFE]/30"
+                            : "bg-white/[0.06] hover:bg-[#00D9C0]/15 text-white border border-[#00D9C0]/35 hover:border-[#00D9C0]/60"
+                        }`}
+                      >
+                        <MessageCircle className={`w-4 h-4 shrink-0 ${p.highlight ? "text-white" : "text-[#00D9C0]"}`} />
+                        <span>Upgrade via WhatsApp</span>
+                      </a>
+                    </div>
+                  ) : p.highlight ? (
                     <Link href="/register?plan=pro" className="w-full block">
                       <Button
                         className="w-full h-12 rounded-full font-semibold cursor-pointer bg-[#3D5AFE] hover:bg-[#3D5AFE]/90 text-white shadow-lg shadow-[#3D5AFE]/30"
@@ -233,13 +265,6 @@ export function Pricing({ onGetScore }: PricingProps) {
                         {p.cta}
                       </Button>
                     </Link>
-                  ) : p.name === "Free Explorer" ? (
-                    <Button
-                      onClick={onGetScore}
-                      className="w-full h-12 rounded-full font-semibold cursor-pointer bg-white/10 hover:bg-white/20 text-white border border-white/10"
-                    >
-                      {p.cta}
-                    </Button>
                   ) : (
                     <a href="mailto:partners@skillezo.com?subject=Enterprise%20Institution%20Inquiry" className="w-full block">
                       <Button

@@ -9,7 +9,14 @@ import {
   Building2,
   ArrowRight,
   Flame,
+  MessageCircle,
+  Lock,
 } from 'lucide-react';
+import {
+  RAZORPAY_CHECKOUT_ENABLED,
+  BETA_WHATSAPP_NUMBER,
+  getBetaUpgradeWhatsAppUrl,
+} from '@/lib/billing-config';
 
 interface PricingCardMatrixProps {
   plans: PricingPlan[];
@@ -156,6 +163,26 @@ export const PricingCardMatrix: React.FC<PricingCardMatrixProps> = ({
                   >
                     <span>Active Plan</span>
                   </button>
+                ) : !RAZORPAY_CHECKOUT_ENABLED && plan.tier !== 'FREE' ? (
+                  <div className="space-y-2">
+                    <button
+                      type="button"
+                      disabled
+                      className="w-full py-2.5 px-4 rounded-2xl bg-slate-100 dark:bg-slate-800/80 text-slate-400 dark:text-slate-500 font-semibold text-[11px] cursor-not-allowed flex items-center justify-center gap-1.5 border border-slate-200 dark:border-slate-700/60"
+                    >
+                      <Lock className="w-3 h-3" />
+                      <span>Online Payment Paused (Beta)</span>
+                    </button>
+                    <a
+                      href={getBetaUpgradeWhatsAppUrl(plan.name)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="w-full py-3 px-4 rounded-2xl font-bold text-xs shadow-md transition-all duration-200 flex items-center justify-center gap-2 bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-600/20"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>WhatsApp {BETA_WHATSAPP_NUMBER}</span>
+                    </a>
+                  </div>
                 ) : (
                   <button
                     onClick={() => onUpgradeClick && onUpgradeClick(plan.tier)}

@@ -2,7 +2,12 @@
 
 import React from "react";
 import Link from "next/link";
-import { Sparkles, Lock, CheckCircle2, Zap, X } from "lucide-react";
+import { Sparkles, Lock, CheckCircle2, Zap, X, MessageCircle } from "lucide-react";
+import {
+  RAZORPAY_CHECKOUT_ENABLED,
+  BETA_WHATSAPP_NUMBER,
+  getBetaUpgradeWhatsAppUrl,
+} from "@/lib/billing-config";
 
 interface TailoringPaywallModalProps {
   isOpen: boolean;
@@ -102,10 +107,24 @@ export const TailoringPaywallModal: React.FC<TailoringPaywallModalProps> = ({
             </div>
             <span className="text-xs font-bold text-slate-600 dark:text-slate-400">₹499/mo</span>
           </Link>
+
+          {!RAZORPAY_CHECKOUT_ENABLED && (
+            <a
+              href={getBetaUpgradeWhatsAppUrl("7-Day Sprint Pass or SKILLEZO Pro")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full flex items-center justify-center gap-2 p-3 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Beta Upgrade via WhatsApp ({BETA_WHATSAPP_NUMBER})</span>
+            </a>
+          )}
         </div>
 
         <p className="text-center text-[10px] text-slate-400 dark:text-slate-500">
-          Instant activation • 100% money-back guarantee if not satisfied
+          {!RAZORPAY_CHECKOUT_ENABLED
+            ? `Online payment is paused during Beta • Contact ${BETA_WHATSAPP_NUMBER} on WhatsApp for instant activation`
+            : "Instant activation • 100% money-back guarantee if not satisfied"}
         </p>
       </div>
     </div>
