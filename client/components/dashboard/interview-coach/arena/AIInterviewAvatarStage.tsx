@@ -1,7 +1,7 @@
 'use client';
 
-import React from 'react';
-import { Volume2, Square, RotateCcw, Bot, Sparkles, Mic, Activity } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Square, RotateCcw, Sparkles, Mic, Activity } from 'lucide-react';
 
 export type AIStageStatus = 'speaking' | 'listening' | 'analyzing' | 'idle';
 
@@ -13,6 +13,9 @@ export interface AIInterviewAvatarStageProps {
   interviewerName?: string;
   interviewerTitle?: string;
   roleTitle?: string;
+  avatarImageSrc?: string;
+  speakingVideoSrc?: string;
+  idleVideoSrc?: string;
   className?: string;
 }
 
@@ -24,9 +27,30 @@ export const AIInterviewAvatarStage: React.FC<AIInterviewAvatarStageProps> = ({
   interviewerName = 'SKILLEZO AI Interviewer',
   interviewerTitle = 'Senior Technical Evaluator',
   roleTitle,
+  avatarImageSrc = '/images/ai-interviewer-avatar.jpg',
+  speakingVideoSrc = '/videos/interviewer-speaking.mp4',
+  idleVideoSrc = '/videos/interviewer-idle.mp4',
   className = '',
 }) => {
   const currentStatus: AIStageStatus = isSpeaking ? 'speaking' : status;
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [videoUnavailable, setVideoUnavailable] = useState(false);
+
+  const activeVideoSrc = currentStatus === 'speaking' ? speakingVideoSrc : idleVideoSrc;
+
+  useEffect(() => {
+    setVideoUnavailable(false);
+  }, [activeVideoSrc]);
+
+  useEffect(() => {
+    if (!videoRef.current || videoUnavailable) return;
+    const playPromise = videoRef.current.play();
+    if (playPromise && typeof playPromise.catch === 'function') {
+      playPromise.catch(() => {
+        // Ignore autoplay promise rejections in headless/test environments
+      });
+    }
+  }, [currentStatus, activeVideoSrc, videoUnavailable]);
 
   return (
     <div className={`relative h-full min-h-[280px] flex-1 w-full overflow-hidden rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-900 text-white shadow-md flex flex-col justify-between ${className}`}>
@@ -46,9 +70,11 @@ export const AIInterviewAvatarStage: React.FC<AIInterviewAvatarStageProps> = ({
       {/* Header Bar (h-11 for exact symmetry) */}
       <div className="relative z-10 flex h-11 items-center justify-between border-b border-slate-800/80 bg-slate-900/60 px-4">
         <div className="flex items-center gap-2">
-          <div className="flex h-6 w-6 items-center justify-center rounded-md bg-gradient-to-tr from-blue-600 to-indigo-500 text-white shadow-xs">
-            <Bot className="h-3.5 w-3.5" />
-          </div>
+          <img
+            src={avatarImageSrc}
+            alt={interviewerName}
+            className="h-6 w-6 rounded-full object-cover ring-1 ring-white/25 shadow-xs"
+          />
           <div className="flex items-center gap-1.5 min-w-0">
             <h3 className="text-xs font-semibold tracking-tight text-white truncate">{interviewerName}</h3>
             <span className="hidden sm:inline text-[11px] text-slate-400">• {roleTitle || interviewerTitle}</span>
@@ -107,69 +133,95 @@ export const AIInterviewAvatarStage: React.FC<AIInterviewAvatarStageProps> = ({
 
       {/* Main Avatar Stage & Waveform (flex-1 for exact symmetry) */}
       <div className="relative z-10 flex flex-1 flex-col items-center justify-center p-3">
-        {/* Animated Avatar Orb */}
+        {/* Animated Circular Interviewer Frame */}
         <div className="relative flex items-center justify-center">
-          {/* Outer Ripple Wave on Speaking */}
+          {/* Thick Circular Voice Waves on Speaking */}
           {currentStatus === 'speaking' && (
             <>
-              <div className="absolute h-28 w-28 animate-ping rounded-full border border-blue-500/30 opacity-40 duration-1000" />
-              <div className="absolute h-36 w-36 animate-pulse rounded-full border border-indigo-500/20" />
+              <div
+                style={{ animation: 'aiWaveRipple 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite 0s' }}
+                className="pointer-events-none absolute h-36 w-36 sm:h-40 sm:w-40 rounded-full border-[3.5px] border-cyan-400/75 shadow-[0_0_24px_rgba(34,211,238,0.35)]"
+              />
+              <div
+                style={{ animation: 'aiWaveRipple 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite 0.7s' }}
+                className="pointer-events-none absolute h-36 w-36 sm:h-40 sm:w-40 rounded-full border-[3px] border-blue-400/70 shadow-[0_0_20px_rgba(96,165,250,0.3)]"
+              />
+              <div
+                style={{ animation: 'aiWaveRipple 2.1s cubic-bezier(0.2, 0.7, 0.3, 1) infinite 1.4s' }}
+                className="pointer-events-none absolute h-36 w-36 sm:h-40 sm:w-40 rounded-full border-[2.5px] border-indigo-400/60"
+              />
             </>
           )}
 
           {/* Outer Listening Ripple */}
           {currentStatus === 'listening' && (
-            <div className="absolute h-28 w-28 animate-pulse rounded-full border border-emerald-500/30 duration-700" />
+            <>
+              <div className="pointer-events-none absolute h-40 w-40 sm:h-44 sm:w-44 animate-pulse rounded-full border border-emerald-400/40 duration-700" />
+              <div className="pointer-events-none absolute h-48 w-48 rounded-full border border-emerald-500/15" />
+            </>
           )}
 
-          {/* Core Interactive Orb */}
+          {/* Outer Analyzing Ripple */}
+          {currentStatus === 'analyzing' && (
+            <div className="pointer-events-none absolute h-40 w-40 sm:h-44 sm:w-44 animate-pulse rounded-full border border-purple-400/40" />
+          )}
+
+          {/* Core Circular Video / Portrait Frame */}
           <div
-            className={`relative flex h-20 w-20 items-center justify-center rounded-full shadow-xl transition-all duration-500 ${
+            className={`relative h-32 w-32 sm:h-36 sm:w-36 overflow-hidden rounded-full bg-slate-800 shadow-2xl transition-all duration-500 ${
               currentStatus === 'speaking'
-                ? 'bg-gradient-to-tr from-blue-600 via-indigo-500 to-cyan-400 shadow-blue-500/40 ring-4 ring-blue-400/40'
+                ? 'ring-4 ring-cyan-400/60 shadow-blue-500/40 scale-[1.02]'
                 : currentStatus === 'listening'
-                ? 'bg-gradient-to-tr from-emerald-600 via-teal-500 to-cyan-400 shadow-emerald-500/40 ring-4 ring-emerald-400/40'
+                ? 'ring-4 ring-emerald-400/60 shadow-emerald-500/30'
                 : currentStatus === 'analyzing'
-                ? 'bg-gradient-to-tr from-purple-600 via-indigo-600 to-pink-500 shadow-purple-500/40 ring-4 ring-purple-400/40'
-                : 'bg-gradient-to-tr from-slate-700 via-slate-800 to-slate-900 shadow-slate-900/50 ring-2 ring-slate-700'
+                ? 'ring-4 ring-purple-400/60 shadow-purple-500/30'
+                : 'ring-2 ring-white/15 shadow-slate-950/60'
             }`}
           >
-            {currentStatus === 'speaking' && (
-              <Volume2 className="h-8 w-8 animate-bounce text-white drop-shadow" />
-            )}
-            {currentStatus === 'listening' && (
-              <Mic className="h-8 w-8 animate-pulse text-white drop-shadow" />
-            )}
-            {currentStatus === 'analyzing' && (
-              <Sparkles className="h-8 w-8 animate-spin text-white drop-shadow" />
-            )}
-            {currentStatus === 'idle' && (
-              <Bot className="h-8 w-8 text-slate-300 drop-shadow" />
-            )}
-          </div>
-        </div>
+            {/* Base Photorealistic Portrait with Lifelike Motion (always renders cleanly) */}
+            <img
+              src={avatarImageSrc}
+              alt={interviewerName}
+              style={{
+                animation:
+                  currentStatus === 'speaking'
+                    ? 'aiAvatarSpeak 2.2s ease-in-out infinite'
+                    : 'aiAvatarBreathe 4.5s ease-in-out infinite',
+              }}
+              className="h-full w-full object-cover object-top will-change-transform"
+            />
 
-        {/* 7-Bar Dynamic Soundwave Equalizer */}
-        <div className="mt-3 flex h-6 items-end gap-1" aria-label="Audio Visualizer">
-          {[35, 75, 50, 95, 65, 80, 40].map((heightPct, idx) => {
-            const isSpeakingActive = currentStatus === 'speaking';
-            return (
-              <div
-                key={idx}
-                className={`w-1 rounded-full transition-all duration-200 ${
-                  isSpeakingActive
-                    ? 'bg-gradient-to-t from-blue-500 to-cyan-300'
-                    : currentStatus === 'listening'
-                    ? 'bg-gradient-to-t from-emerald-500 to-teal-300'
-                    : 'bg-slate-700'
-                }`}
-                style={{
-                  height: isSpeakingActive ? `${heightPct}%` : '20%',
-                  animation: isSpeakingActive ? `bounce 0.8s ease-in-out infinite ${idx * 0.1}s` : 'none',
-                }}
+            {/* Optional Talking-Head Video Layer (auto-activates when .mp4 exists) */}
+            {activeVideoSrc && !videoUnavailable && (
+              <video
+                ref={videoRef}
+                key={activeVideoSrc}
+                src={activeVideoSrc}
+                poster={avatarImageSrc}
+                autoPlay
+                loop
+                muted
+                playsInline
+                onError={() => setVideoUnavailable(true)}
+                className="absolute inset-0 h-full w-full object-cover object-top"
               />
-            );
-          })}
+            )}
+
+            {/* Subtle Studio Vignette */}
+            <div className="pointer-events-none absolute inset-0 rounded-full ring-1 ring-inset ring-white/15" />
+          </div>
+
+          {/* Corner Status Pill Badge */}
+          {currentStatus === 'listening' && (
+            <div className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-emerald-500 text-white shadow-lg ring-2 ring-slate-900">
+              <Mic className="h-3.5 w-3.5 animate-pulse" />
+            </div>
+          )}
+          {currentStatus === 'analyzing' && (
+            <div className="absolute bottom-1 right-1 flex h-7 w-7 items-center justify-center rounded-full bg-purple-600 text-white shadow-lg ring-2 ring-slate-900">
+              <Sparkles className="h-3.5 w-3.5 animate-spin" />
+            </div>
+          )}
         </div>
       </div>
 
@@ -210,6 +262,41 @@ export const AIInterviewAvatarStage: React.FC<AIInterviewAvatarStageProps> = ({
           )}
         </div>
       </div>
+
+      <style jsx>{`
+        @keyframes aiAvatarBreathe {
+          0%, 100% {
+            transform: scale(1) translateY(0px);
+          }
+          50% {
+            transform: scale(1.022) translateY(-1.5px);
+          }
+        }
+        @keyframes aiAvatarSpeak {
+          0%, 100% {
+            transform: scale(1.025) translateY(0px) rotate(0deg);
+          }
+          25% {
+            transform: scale(1.045) translateY(-1.5px) rotate(-0.6deg);
+          }
+          50% {
+            transform: scale(1.03) translateY(-0.5px) rotate(0.4deg);
+          }
+          75% {
+            transform: scale(1.05) translateY(-2px) rotate(0.6deg);
+          }
+        }
+        @keyframes aiWaveRipple {
+          0% {
+            transform: scale(0.96);
+            opacity: 0.9;
+          }
+          100% {
+            transform: scale(1.52);
+            opacity: 0;
+          }
+        }
+      `}</style>
     </div>
   );
 };
