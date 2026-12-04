@@ -20,6 +20,7 @@ import {
 } from '@/components/dashboard/interview-coach/report';
 import { DashboardLayout } from '@/components/layout/DashboardLayout';
 import { planService } from '@/services/plan.service';
+import { apiFetch } from '@/lib/api';
 import {
   ArrowLeft,
   Sparkles,
@@ -68,37 +69,30 @@ export default function InterviewReportPage({ params }: ReportPageProps) {
         });
 
       // 1. Fetch Session details
-      const sessionRes = await fetch(`/api/interviews/sessions/${sessionId}`);
-      if (!sessionRes.ok) {
-        const errData = await sessionRes.json().catch(() => null);
-        throw new Error(errData?.error?.message || errData?.message || 'Interview session not found or you do not have permission.');
-      }
-      const sessionPayload = await sessionRes.json();
+      const sessionPayload = await apiFetch<{ success: boolean; data: InterviewSession }>(
+        `/api/interviews/sessions/${sessionId}`
+      );
       const currentSession: InterviewSession = sessionPayload.data;
       setSession(currentSession);
 
       // 2. Fetch existing report
-      const reportRes = await fetch(`/api/interviews/sessions/${sessionId}/report`);
       let reportData: InterviewReport | null = null;
-      if (reportRes.ok) {
-        const reportPayload = await reportRes.json();
+      try {
+        const reportPayload = await apiFetch<{ success: boolean; data: InterviewReport | null }>(
+          `/api/interviews/sessions/${sessionId}/report`
+        );
         reportData = reportPayload.data;
+      } catch {
+        reportData = null;
       }
 
       // If no report exists yet, trigger evaluation generation
       if (!reportData) {
         setIsEvaluating(true);
-        const evalRes = await fetch(`/api/interviews/sessions/${sessionId}/evaluate`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-        });
-
-        if (!evalRes.ok) {
-          const errData = await evalRes.json().catch(() => null);
-          throw new Error(errData?.error?.message || errData?.message || 'Failed to generate interview evaluation.');
-        }
-
-        const evalPayload = await evalRes.json();
+        const evalPayload = await apiFetch<{ success: boolean; data: SessionEvaluationSummary }>(
+          `/api/interviews/sessions/${sessionId}/evaluate`,
+          { method: 'POST' }
+        );
         const evalSummary: SessionEvaluationSummary = evalPayload.data;
         reportData = evalSummary.report;
         setReport(reportData);
@@ -113,29 +107,26 @@ export default function InterviewReportPage({ params }: ReportPageProps) {
       setReport(reportData);
 
       // 3. Always fetch all session questions, evaluations, and answers in parallel to guarantee complete data
-      const [evalsRes, questionsRes, answersRes] = await Promise.all([
-        fetch(`/api/interviews/sessions/${sessionId}/evaluations`),
-        fetch(`/api/interviews/sessions/${sessionId}/questions`),
-        fetch(`/api/interviews/sessions/${sessionId}/answers`),
+      const [evalsRes, questionsRes, answersRes] = await Promise.allSettled([
+        apiFetch<{ success: boolean; data: InterviewEvaluation[] }>(
+          `/api/interviews/sessions/${sessionId}/evaluations`
+        ),
+        apiFetch<{ success: boolean; data: InterviewQuestion[] }>(
+          `/api/interviews/sessions/${sessionId}/questions`
+        ),
+        apiFetch<{ success: boolean; data: InterviewAnswer[] }>(
+          `/api/interviews/sessions/${sessionId}/answers`
+        ),
       ]);
 
-      if (evalsRes.ok) {
-        const evalsPayload = await evalsRes.json();
-        if (evalsPayload.data && evalsPayload.data.length > 0) {
-          setEvaluations(evalsPayload.data);
-        }
+      if (evalsRes.status === 'fulfilled' && evalsRes.value.data?.length) {
+        setEvaluations(evalsRes.value.data);
       }
-      if (questionsRes.ok) {
-        const qPayload = await questionsRes.json();
-        if (qPayload.data && qPayload.data.length > 0) {
-          setQuestions(qPayload.data);
-        }
+      if (questionsRes.status === 'fulfilled' && questionsRes.value.data?.length) {
+        setQuestions(questionsRes.value.data);
       }
-      if (answersRes.ok) {
-        const ansPayload = await answersRes.json();
-        if (ansPayload.data && ansPayload.data.length > 0) {
-          setAnswers(ansPayload.data);
-        }
+      if (answersRes.status === 'fulfilled' && answersRes.value.data?.length) {
+        setAnswers(answersRes.value.data);
       }
     } catch (err: unknown) {
       console.error('[InterviewReportPage] Error loading report:', err);

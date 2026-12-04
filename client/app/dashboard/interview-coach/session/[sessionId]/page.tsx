@@ -20,6 +20,7 @@ import {
   ReadyCountdownOverlay,
 } from '@/components/dashboard/interview-coach/arena';
 import { useSpeechSynthesis } from '@/hooks/interview-coach/useSpeechSynthesis';
+import { apiFetch } from '@/lib/api';
 import { AlertCircle, Loader2 } from 'lucide-react';
 
 interface ArenaPageProps {
@@ -78,17 +79,10 @@ export default function InterviewArenaPage({ params }: ArenaPageProps) {
       setIsLoading(true);
       setError(null);
 
-      const res = await fetch(`/api/interviews/sessions/${sessionId}/start`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-      });
-
-      if (!res.ok) {
-        const errorData = await res.json().catch(() => null);
-        throw new Error(errorData?.message || 'Failed to start interview session.');
-      }
-
-      const payload = await res.json();
+      const payload = await apiFetch<{ success: boolean; data: StartOrResumeSessionResponse }>(
+        `/api/interviews/sessions/${sessionId}/start`,
+        { method: 'POST' }
+      );
       const data: StartOrResumeSessionResponse = payload.data;
 
       setSession(data.session);
@@ -163,21 +157,16 @@ export default function InterviewArenaPage({ params }: ArenaPageProps) {
     try {
       setIsSubmitting(true);
 
-      const res = await fetch(`/api/interviews/sessions/${sessionId}/answers`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          questionId: currentQuestion._id,
-          answerText,
-        }),
-      });
-
-      if (!res.ok) {
-        const errData = await res.json().catch(() => null);
-        throw new Error(errData?.message || 'Failed to submit response.');
-      }
-
-      const payload = await res.json();
+      const payload = await apiFetch<{ success: boolean; data: SubmitAnswerResponse }>(
+        `/api/interviews/sessions/${sessionId}/answers`,
+        {
+          method: 'POST',
+          body: JSON.stringify({
+            questionId: currentQuestion._id,
+            answerText,
+          }),
+        }
+      );
       const data: SubmitAnswerResponse = payload.data;
 
       setAnswers((prev) => [...prev, data.answer]);
@@ -188,10 +177,13 @@ export default function InterviewArenaPage({ params }: ArenaPageProps) {
       } else {
         setCurrentQuestion(data.nextQuestion);
         if (data.followUpGenerated) {
-          const qRes = await fetch(`/api/interviews/sessions/${sessionId}/questions`);
-          if (qRes.ok) {
-            const qPayload = await qRes.json();
+          try {
+            const qPayload = await apiFetch<{ success: boolean; data: InterviewQuestion[] }>(
+              `/api/interviews/sessions/${sessionId}/questions`
+            );
             setQuestions(qPayload.data);
+          } catch {
+            // Non-fatal if question list refresh fails
           }
         }
       }
@@ -208,7 +200,7 @@ export default function InterviewArenaPage({ params }: ArenaPageProps) {
   const handleEndEarly = async () => {
     stop();
     try {
-      await fetch(`/api/interviews/sessions/${sessionId}/complete`, {
+      await apiFetch(`/api/interviews/sessions/${sessionId}/complete`, {
         method: 'POST',
       });
       setShowEndModal(false);
