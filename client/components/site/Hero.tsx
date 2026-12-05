@@ -127,11 +127,18 @@ export function Hero({ onGetScore }: HeroProps) {
           <Reveal delay={1.2}>
             <div className="mt-8 sm:mt-10 flex items-center justify-center sm:justify-start gap-4 sm:gap-6 text-xs sm:text-sm text-[#8A90A6]">
               <div className="flex -space-x-2">
-                {["#3D5AFE", "#00D9C0", "#FFB800", "#7C4DFF"].map((c) => (
-                  <span
-                    key={c}
-                    className="h-7 sm:h-8 w-7 sm:w-8 rounded-full border-2 border-[#0B1130]"
-                    style={{ background: c }}
+                {[
+                  { src: "/images/avatars/student-1.jpg", alt: "SKILLEZO student 1" },
+                  { src: "/images/avatars/student-2.jpg", alt: "SKILLEZO student 2" },
+                  { src: "/images/avatars/student-3.jpg", alt: "SKILLEZO student 3" },
+                  { src: "/images/avatars/student-4.jpg", alt: "SKILLEZO student 4" },
+                ].map((avatar) => (
+                  <img
+                    key={avatar.src}
+                    src={avatar.src}
+                    alt={avatar.alt}
+                    loading="eager"
+                    className="h-7 sm:h-8 w-7 sm:w-8 rounded-full object-cover object-top border-2 border-[#0B1130] bg-slate-800 shadow-sm"
                   />
                 ))}
               </div>

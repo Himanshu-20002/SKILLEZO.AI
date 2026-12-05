@@ -9,24 +9,28 @@ const STORIES = [
     name: "Rohan Verma",
     role: "Full Stack Engineer @ Flipkart",
     increase: "+38 Score Gain",
+    avatar: "/images/avatars/student-1.jpg",
     text: "SKILLEZO pinpointed that my system design and resume keywords were keeping me past ATS. Fixed them in 3 weeks and got 4 interview calls!",
   },
   {
     name: "Ananya Sharma",
     role: "AI Developer @ Tech Corp",
     increase: "+42 Score Gain",
+    avatar: "/images/avatars/student-2.jpg",
     text: "The AI Mock Interview simulator gave me actionable feedback on my technical depth. I felt 100% prepared during my final round.",
   },
   {
     name: "Karan Patel",
     role: "Frontend Dev @ Swiggy",
     increase: "+29 Score Gain",
+    avatar: "/images/avatars/student-3.jpg",
     text: "The Skill Gap Matrix gave me exact projects to build. No more guessing what recruiters actually care about.",
   },
   {
     name: "Sneha Reddy",
     role: "Backend Engineer @ Amazon",
     increase: "+35 Score Gain",
+    avatar: "/images/avatars/student-4.jpg",
     text: "The Career GPS roadmap guided my micro-learning daily. Passed my system design round on the first try!",
   },
 ];
@@ -67,13 +71,21 @@ export function SuccessStories() {
                 </p>
               </div>
               <div className="border-t border-white/10 pt-4 flex items-center justify-between gap-2 mt-auto">
-                <div>
-                  <p className="font-display font-bold text-white text-xs sm:text-sm group-hover:text-[#00D9C0] transition-colors">
-                    {st.name}
-                  </p>
-                  <p className="text-[11px] sm:text-xs text-[#8A90A6]">
-                    {st.role}
-                  </p>
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={st.avatar}
+                    alt={st.name}
+                    loading="lazy"
+                    className="h-9 w-9 rounded-full object-cover object-top border border-white/15 shrink-0 bg-slate-800"
+                  />
+                  <div className="min-w-0">
+                    <p className="font-display font-bold text-white text-xs sm:text-sm group-hover:text-[#00D9C0] transition-colors truncate">
+                      {st.name}
+                    </p>
+                    <p className="text-[11px] sm:text-xs text-[#8A90A6] truncate">
+                      {st.role}
+                    </p>
+                  </div>
                 </div>
                 <span className="text-[10px] sm:text-xs font-bold text-[#00D9C0] bg-[#00D9C0]/15 border border-[#00D9C0]/30 px-2.5 py-1 rounded-full whitespace-nowrap shadow-[0_0_12px_rgba(0,217,192,0.2)]">
                   {st.increase}
