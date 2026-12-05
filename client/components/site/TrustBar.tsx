@@ -5,16 +5,16 @@ import { useCountUp } from "@/lib/countup";
 import { Marquee } from "@/components/ui/Marquee";
 
 const PARTNERS = [
-  "Google",
-  "Deloitte",
-  "TCS",
-  "Amazon",
-  "Infosys",
-  "Accenture",
-  "Microsoft",
-  "Flipkart",
-  "Zomato",
-  "Razorpay",
+  "Freshworks",
+  "Zoho",
+  "Darwinbox",
+  "Keka",
+  "Chargebee",
+  "HashedIn",
+  "BrowserStack",
+  "LeadSquared",
+  "Smallcase",
+  "CleverTap",
 ];
 
 function StatItem({
