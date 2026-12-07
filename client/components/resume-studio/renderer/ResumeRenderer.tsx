@@ -142,6 +142,7 @@ export const ResumeRenderer: React.FC<ResumeRendererProps> = React.memo(({
             isHighlighted={highlightSectionId === 'achievements'}
             onClick={sectionHandlers.achievements}
             config={config}
+            onUpdateAchievements={onUpdateSection ? (ach) => onUpdateSection('achievements', ach) : undefined}
           />
         );
       default:

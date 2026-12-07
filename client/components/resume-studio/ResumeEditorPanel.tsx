@@ -264,42 +264,50 @@ export const ResumeEditorPanel: React.FC<ResumeEditorPanelProps> = ({
         /* CONTEXT 2: AI Workspace — Score ALWAYS visible at top, Section Analysis ALWAYS below it */
         <div className="space-y-4">
           {/* A. RESUME HEALTH & EXPLAINABLE SCORING (ALWAYS PRESENT) */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200/80 dark:border-slate-800 shadow-xs space-y-3.5">
-            <div className="flex items-center justify-between pb-2 border-b border-slate-100 dark:border-slate-800/80">
+          <div className="relative overflow-hidden p-4 sm:p-5 rounded-2xl bg-gradient-to-br from-[#0B1130] via-[#131C4A] to-[#1A1347] text-white border border-indigo-500/30 shadow-xl shadow-indigo-950/20 space-y-3.5">
+            {/* Subtle Ambient Glows */}
+            <div className="pointer-events-none -top-16 -right-16 absolute h-44 w-44 rounded-full bg-[#3D5AFE]/25 blur-3xl" />
+            <div className="pointer-events-none -bottom-16 -left-12 absolute h-40 w-40 rounded-full bg-[#00D9C0]/20 blur-3xl" />
+
+            <div className="relative z-10 flex items-center justify-between pb-2.5 border-b border-white/10 gap-2">
               <div className="flex items-center gap-2">
-                <Gauge className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#00D9C0]/15 border border-[#00D9C0]/30 text-[#00D9C0]">
+                  <Gauge className="w-4 h-4" />
+                </div>
+                <h3 className="text-xs font-bold uppercase tracking-wider text-white">
                   Resume Health &amp; Explainable Scoring
                 </h3>
               </div>
-              <span className="text-[11px] text-slate-400 font-medium">Role: {targetRole}</span>
+              <span className="px-2.5 py-0.5 rounded-full bg-white/10 border border-white/15 text-[11px] text-cyan-200 font-semibold truncate max-w-[180px]">
+                Role: {targetRole}
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-              <div className="p-3 rounded-xl bg-indigo-50/50 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/40 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">ATS Score</span>
-                <p className="text-lg font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">{atsScore}</p>
+            <div className="relative z-10 grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+              <div className="p-3 rounded-xl bg-white/[0.07] backdrop-blur-md border border-indigo-400/25 text-center hover:bg-white/[0.11] transition-colors">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300">ATS Score</span>
+                <p className="text-xl font-black text-cyan-300 mt-0.5">{atsScore}</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-blue-50/50 dark:bg-blue-950/30 border border-blue-100 dark:border-blue-900/40 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Role Match</span>
-                <p className="text-lg font-extrabold text-blue-600 dark:text-blue-400 mt-0.5">{roleMatchScore}%</p>
+              <div className="p-3 rounded-xl bg-white/[0.07] backdrop-blur-md border border-blue-400/25 text-center hover:bg-white/[0.11] transition-colors">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300">Role Match</span>
+                <p className="text-xl font-black text-blue-300 mt-0.5">{roleMatchScore}%</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-purple-50/50 dark:bg-purple-950/30 border border-purple-100 dark:border-purple-900/40 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Impact</span>
-                <p className="text-lg font-extrabold text-purple-600 dark:text-purple-400 mt-0.5">{impactScore}%</p>
+              <div className="p-3 rounded-xl bg-white/[0.07] backdrop-blur-md border border-purple-400/25 text-center hover:bg-white/[0.11] transition-colors">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300">Impact</span>
+                <p className="text-xl font-black text-purple-300 mt-0.5">{impactScore}%</p>
               </div>
 
-              <div className="p-3 rounded-xl bg-emerald-50/50 dark:bg-emerald-950/30 border border-emerald-100 dark:border-emerald-900/40 text-center">
-                <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">Brevity</span>
-                <p className="text-lg font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">{brevityScore}%</p>
+              <div className="p-3 rounded-xl bg-white/[0.07] backdrop-blur-md border border-emerald-400/25 text-center hover:bg-white/[0.11] transition-colors">
+                <span className="text-[10px] uppercase font-bold tracking-wider text-slate-300">Brevity</span>
+                <p className="text-xl font-black text-emerald-300 mt-0.5">{brevityScore}%</p>
               </div>
             </div>
 
             <button
               onClick={() => onViewModeChange('audit')}
-              className="w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl text-xs font-semibold bg-slate-50 dark:bg-slate-800/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 text-slate-700 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 border border-slate-200/80 dark:border-slate-800 transition-colors cursor-pointer"
+              className="relative z-10 w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl text-xs font-bold bg-gradient-to-r from-[#3D5AFE] to-[#00D9C0] hover:opacity-95 text-white shadow-lg shadow-[#3D5AFE]/25 transition-all cursor-pointer active:scale-[0.99]"
             >
               <TrendingUp className="w-3.5 h-3.5" />
               <span>View Full ATS Diagnostics &amp; Breakdown</span>

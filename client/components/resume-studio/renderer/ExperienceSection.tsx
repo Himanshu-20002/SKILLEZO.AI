@@ -40,6 +40,23 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = React.memo(({
     onUpdateExperience(updated);
   }, [experience, onUpdateExperience]);
 
+  const handleFieldChange = useCallback(
+    (itemId: string, field: 'location' | 'startDate' | 'endDate', value: string) => {
+      if (!onUpdateExperience) return;
+      const updated = experience.map((item) =>
+        item.id === itemId
+          ? {
+              ...item,
+              [field]: value,
+              ...(field === 'endDate' ? { isCurrent: value.trim().toLowerCase() === 'present' } : {}),
+            }
+          : item
+      );
+      onUpdateExperience(updated);
+    },
+    [experience, onUpdateExperience]
+  );
+
   const handleBulletChange = useCallback((itemId: string, bulletId: string, newText: string) => {
     if (!onUpdateExperience) return;
     const updated = experience.map((item) => {
@@ -114,14 +131,49 @@ export const ExperienceSection: React.FC<ExperienceSectionProps> = React.memo(({
                     </span>
                   )}
                   {item.location && (
-                    <span className="text-slate-400 dark:text-slate-500 text-xs">
-                      ({item.location})
-                    </span>
+                    onUpdateExperience ? (
+                      <span className="text-slate-400 dark:text-slate-500 text-xs inline-flex items-baseline">
+                        <span>(</span>
+                        <InlineText
+                          value={item.location}
+                          onChange={(val) => handleFieldChange(item.id, 'location', val)}
+                          placeholder="City, Country"
+                          className="text-slate-400 dark:text-slate-500 text-xs"
+                        />
+                        <span>)</span>
+                      </span>
+                    ) : (
+                      <span className="text-slate-400 dark:text-slate-500 text-xs">
+                        ({item.location})
+                      </span>
+                    )
                   )}
                 </div>
 
-                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium shrink-0">
-                  {dateRange}
+                <div className="text-xs text-slate-500 dark:text-slate-400 font-medium shrink-0 inline-flex items-baseline gap-1">
+                  {onUpdateExperience ? (
+                    <>
+                      {item.startDate && (
+                        <InlineText
+                          value={item.startDate}
+                          onChange={(val) => handleFieldChange(item.id, 'startDate', val)}
+                          placeholder="Start"
+                          className="text-xs text-slate-500 dark:text-slate-400 font-medium"
+                        />
+                      )}
+                      {item.startDate && (item.isCurrent || item.endDate) && <span>–</span>}
+                      {(item.isCurrent || item.endDate) && (
+                        <InlineText
+                          value={item.isCurrent ? 'Present' : item.endDate || ''}
+                          onChange={(val) => handleFieldChange(item.id, 'endDate', val)}
+                          placeholder="End / Present"
+                          className="text-xs text-slate-500 dark:text-slate-400 font-medium"
+                        />
+                      )}
+                    </>
+                  ) : (
+                    dateRange
+                  )}
                 </div>
               </div>
 

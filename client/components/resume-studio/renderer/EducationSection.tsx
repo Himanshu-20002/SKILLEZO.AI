@@ -40,6 +40,17 @@ export const EducationSection: React.FC<EducationSectionProps> = React.memo(({
     onUpdateEducation(updated);
   }, [education, onUpdateEducation]);
 
+  const handleFieldChange = useCallback(
+    (id: string, field: 'startDate' | 'endDate' | 'gradeOrGpa', value: string) => {
+      if (!onUpdateEducation) return;
+      const updated = education.map((e) =>
+        e.id === id ? { ...e, [field]: value } : e
+      );
+      onUpdateEducation(updated);
+    },
+    [education, onUpdateEducation]
+  );
+
   return (
     <section
       id="resume-section-education"
@@ -82,9 +93,31 @@ export const EducationSection: React.FC<EducationSectionProps> = React.memo(({
                 )}
 
                 {dateRange && (
-                  <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 font-mono">
-                    {dateRange}
-                  </span>
+                  onUpdateEducation ? (
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 font-mono inline-flex items-baseline gap-1">
+                      {edu.startDate && (
+                        <InlineText
+                          value={edu.startDate}
+                          onChange={(val) => handleFieldChange(edu.id, 'startDate', val)}
+                          placeholder="Start"
+                          className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono"
+                        />
+                      )}
+                      {edu.startDate && edu.endDate && <span>–</span>}
+                      {edu.endDate && (
+                        <InlineText
+                          value={edu.endDate}
+                          onChange={(val) => handleFieldChange(edu.id, 'endDate', val)}
+                          placeholder="End"
+                          className="text-xs font-medium text-slate-500 dark:text-slate-400 font-mono"
+                        />
+                      )}
+                    </span>
+                  ) : (
+                    <span className="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0 font-mono">
+                      {dateRange}
+                    </span>
+                  )
                 )}
               </div>
 
@@ -105,8 +138,18 @@ export const EducationSection: React.FC<EducationSectionProps> = React.memo(({
                 )}
 
                 {edu.gradeOrGpa && (
-                  <span>
-                    GPA / Score: <strong className="text-slate-700 dark:text-slate-300">{edu.gradeOrGpa}</strong>
+                  <span className="inline-flex items-baseline gap-1">
+                    GPA / Score:{' '}
+                    {onUpdateEducation ? (
+                      <InlineText
+                        value={edu.gradeOrGpa}
+                        onChange={(val) => handleFieldChange(edu.id, 'gradeOrGpa', val)}
+                        placeholder="GPA / %"
+                        className="font-semibold text-slate-700 dark:text-slate-300"
+                      />
+                    ) : (
+                      <strong className="text-slate-700 dark:text-slate-300">{edu.gradeOrGpa}</strong>
+                    )}
                   </span>
                 )}
               </div>

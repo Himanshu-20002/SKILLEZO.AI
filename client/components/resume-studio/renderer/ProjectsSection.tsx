@@ -56,6 +56,26 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = React.memo(({
     onUpdateProjects(updated);
   }, [projects, onUpdateProjects]);
 
+  const handleSubtitleChange = useCallback((projId: string, newSubtitle: string) => {
+    if (!onUpdateProjects) return;
+    const updated = projects.map((p) =>
+      p.id === projId ? { ...p, subtitle: newSubtitle } : p
+    );
+    onUpdateProjects(updated);
+  }, [projects, onUpdateProjects]);
+
+  const handleTechnologiesChange = useCallback((projId: string, newStackLine: string) => {
+    if (!onUpdateProjects) return;
+    const technologies = newStackLine
+      .split(/[·•,|/]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const updated = projects.map((p) =>
+      p.id === projId ? { ...p, technologies } : p
+    );
+    onUpdateProjects(updated);
+  }, [projects, onUpdateProjects]);
+
   return (
     <section
       id="resume-section-projects"
@@ -98,9 +118,21 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = React.memo(({
                     </span>
                   )}
                   {proj.subtitle && (
-                    <span className="text-slate-500 dark:text-slate-400 text-xs">
-                      — {proj.subtitle}
-                    </span>
+                    onUpdateProjects ? (
+                      <span className="text-slate-500 dark:text-slate-400 text-xs inline-flex items-baseline gap-1">
+                        <span>—</span>
+                        <InlineText
+                          value={proj.subtitle}
+                          onChange={(val) => handleSubtitleChange(proj.id, val)}
+                          placeholder="Subtitle"
+                          className="text-slate-500 dark:text-slate-400 text-xs"
+                        />
+                      </span>
+                    ) : (
+                      <span className="text-slate-500 dark:text-slate-400 text-xs">
+                        — {proj.subtitle}
+                      </span>
+                    )
                   )}
                 </div>
 
@@ -133,9 +165,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = React.memo(({
 
               {/* Technologies */}
               {proj.technologies && proj.technologies.length > 0 && (
-                <p className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                  <span className="font-semibold text-slate-700 dark:text-slate-300">Stack: </span>
-                  {proj.technologies.join(' · ')}
+                <p className="text-xs font-medium text-slate-600 dark:text-slate-400 flex flex-wrap items-baseline gap-1">
+                  <span className="font-semibold text-slate-700 dark:text-slate-300 shrink-0">Stack: </span>
+                  {onUpdateProjects ? (
+                    <InlineText
+                      value={proj.technologies.join(' · ')}
+                      onChange={(val) => handleTechnologiesChange(proj.id, val)}
+                      placeholder="React · TypeScript · Node.js"
+                      className="text-xs font-medium text-slate-600 dark:text-slate-400 flex-1"
+                    />
+                  ) : (
+                    <span>{proj.technologies.join(' · ')}</span>
+                  )}
                 </p>
               )}
 
