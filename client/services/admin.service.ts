@@ -325,6 +325,87 @@ class AdminService {
   async deleteFeedback(id: string): Promise<void> {
     await apiFetch(`/api/admin/feedback/${id}`, { method: "DELETE" });
   }
+
+  async getLiveInterviews(params: {
+    page?: number;
+    limit?: number;
+    status?: string;
+    search?: string;
+  }): Promise<AdminLiveInterviewListResponse> {
+    const query = new URLSearchParams();
+    if (params.page) query.set("page", String(params.page));
+    if (params.limit) query.set("limit", String(params.limit));
+    if (params.status) query.set("status", params.status);
+    if (params.search) query.set("search", params.search);
+
+    const res = await apiFetch<{ success: boolean; data: AdminLiveInterviewListResponse }>(
+      `/api/admin/live-interviews?${query.toString()}`
+    );
+    return res.data;
+  }
+
+  async scheduleLiveInterview(
+    id: string,
+    payload: {
+      scheduledAt: string;
+      interviewerName: string;
+      meetingLink: string;
+      adminNotes?: string;
+    }
+  ): Promise<AdminLiveInterviewItem> {
+    const res = await apiFetch<{ success: boolean; data: AdminLiveInterviewItem }>(
+      `/api/admin/live-interviews/${id}/schedule`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  }
+
+  async updateLiveInterviewStatus(
+    id: string,
+    payload: { status: "COMPLETED" | "CANCELLED"; adminNotes?: string }
+  ): Promise<AdminLiveInterviewItem> {
+    const res = await apiFetch<{ success: boolean; data: AdminLiveInterviewItem }>(
+      `/api/admin/live-interviews/${id}/status`,
+      {
+        method: "PATCH",
+        body: JSON.stringify(payload),
+      }
+    );
+    return res.data;
+  }
+}
+
+export interface AdminLiveInterviewItem {
+  _id: string;
+  userId: string;
+  candidateName: string;
+  candidateEmail: string;
+  targetRole: string;
+  experienceLevel: string;
+  preferredDate: string;
+  preferredTimeSlot: string;
+  notes?: string;
+  status: "PENDING" | "SCHEDULED" | "COMPLETED" | "CANCELLED";
+  scheduledAt?: string | null;
+  interviewerName?: string | null;
+  meetingLink?: string | null;
+  adminNotes?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminLiveInterviewListResponse {
+  interviews: AdminLiveInterviewItem[];
+  pendingCount: number;
+  pagination: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
 }
 
 export interface AdminFeedbackItem {

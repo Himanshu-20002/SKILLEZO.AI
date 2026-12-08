@@ -22,6 +22,7 @@ import {
   Users,
   ArrowLeftRight,
   CreditCard,
+  Video,
   LucideIcon,
 } from 'lucide-react';
 import { useSession } from '@/lib/auth-client';
@@ -103,15 +104,10 @@ export const sidebarSections: NavSection[] = [
         badge: 'VERIFIED',
       },
       {
-        label: 'AI Mock Interview',
+        label: 'Interview Coach',
         href: '/dashboard/interview-coach',
         icon: Sparkles,
-        badge: 'AI',
-      },
-      {
-        label: 'AI Career Coach',
-        href: '/dashboard/ai-career-coach',
-        icon: Bot,
+        badge: 'LIVE + AI',
       },
       {
         label: 'Projects & Portfolio',
@@ -188,6 +184,12 @@ export const adminSidebarSections: NavSection[] = [
         href: '/admin/dashboard?tab=feedback',
         icon: MessageSquare,
         badge: 'FEEDBACK',
+      },
+      {
+        label: 'Live Interviews',
+        href: '/admin/dashboard?tab=live-interviews',
+        icon: Video,
+        badge: '1-ON-1',
       },
     ],
   },

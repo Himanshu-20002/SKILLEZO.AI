@@ -253,3 +253,162 @@ export async function sendApplicationStatusEmail(options: SendApplicationStatusO
     return false;
   }
 }
+
+export interface SendLiveInterviewScheduledOptions {
+  to: string;
+  name?: string;
+  targetRole: string;
+  interviewerName: string;
+  scheduledAt: Date;
+  meetingLink: string;
+  adminNotes?: string;
+  portalUrl?: string;
+}
+
+export async function sendLiveInterviewScheduledEmail(
+  options: SendLiveInterviewScheduledOptions
+): Promise<boolean> {
+  const {
+    to,
+    name = "Candidate",
+    targetRole,
+    interviewerName,
+    scheduledAt,
+    meetingLink,
+    adminNotes,
+    portalUrl = `${env.CLIENT_URL || "http://localhost:3000"}/dashboard/interview-coach`,
+  } = options;
+
+  const formattedDate = new Date(scheduledAt).toLocaleString("en-IN", {
+    dateStyle: "medium",
+    timeStyle: "short",
+    timeZone: "Asia/Kolkata",
+  });
+
+  console.log("\n========================================================");
+  console.log("📅 [SKILLEZO NOTIFICATION] Live 1-on-1 Interview Scheduled");
+  console.log(`✉️  Recipient: ${to} (${name})`);
+  console.log(`🎯 Role: ${targetRole} | Interviewer: ${interviewerName}`);
+  console.log(`🕒 Scheduled: ${formattedDate}`);
+  console.log(`🔗 Meeting Link: ${meetingLink}`);
+  console.log("========================================================\n");
+
+  const resend = getResendClient();
+  if (!resend) {
+    console.warn("[EmailService] No RESEND_API_KEY provided. Live interview email skipped (details logged above).");
+    return true;
+  }
+
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Live 1-on-1 Interview Scheduled</title>
+</head>
+<body style="margin: 0; padding: 0; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f1f5f9; padding: 32px 16px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width: 560px; background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 4px 24px rgba(15, 23, 42, 0.08);">
+          <!-- Branded Header -->
+          <tr>
+            <td style="background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 55%, #312e81 100%); background-color: #1e1b4b; padding: 28px 32px;">
+              <div style="font-size: 20px; font-weight: 800; letter-spacing: 0.5px; color: #ffffff; margin-bottom: 14px;">
+                SKILLEZO<span style="color: #00D9C0;">.AI</span>
+              </div>
+              <div style="display: inline-block; background-color: rgba(0, 217, 192, 0.16); border: 1px solid rgba(0, 217, 192, 0.4); color: #5eead4; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.8px; padding: 4px 10px; border-radius: 999px; margin-bottom: 10px;">
+                Live 1-on-1 Confirmed
+              </div>
+              <h1 style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3; color: #ffffff;">
+                Your Live Interview is Scheduled 🎯
+              </h1>
+            </td>
+          </tr>
+
+          <!-- Main Body -->
+          <tr>
+            <td style="padding: 28px 32px; background-color: #ffffff; color: #334155;">
+              <p style="margin: 0 0 12px; font-size: 15px; line-height: 1.6; color: #0f172a;">
+                Hi <strong>${name}</strong>,
+              </p>
+              <p style="margin: 0 0 22px; font-size: 14px; line-height: 1.6; color: #475569;">
+                Great news! Your live 1-on-1 interview session for <strong style="color: #0f172a;">${targetRole}</strong> has been confirmed. Please review your session details below:
+              </p>
+
+              <!-- Details Card -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #3D5AFE; border-radius: 10px; margin-bottom: 24px;">
+                <tr>
+                  <td style="padding: 16px 18px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                      <tr>
+                        <td style="padding: 5px 0; font-size: 13px; color: #64748b; width: 120px; vertical-align: top;">Target Role</td>
+                        <td style="padding: 5px 0; font-size: 13px; font-weight: 700; color: #0f172a;">${targetRole}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 5px 0; font-size: 13px; color: #64748b; width: 120px; vertical-align: top;">Interviewer</td>
+                        <td style="padding: 5px 0; font-size: 13px; font-weight: 700; color: #0f172a;">${interviewerName}</td>
+                      </tr>
+                      <tr>
+                        <td style="padding: 5px 0; font-size: 13px; color: #64748b; width: 120px; vertical-align: top;">Date &amp; Time</td>
+                        <td style="padding: 5px 0; font-size: 13px; font-weight: 700; color: #0f172a;">${formattedDate} IST</td>
+                      </tr>
+                      ${adminNotes ? `
+                      <tr>
+                        <td style="padding: 8px 0 2px; font-size: 13px; color: #64748b; width: 120px; vertical-align: top; border-top: 1px solid #e2e8f0;">Notes</td>
+                        <td style="padding: 8px 0 2px; font-size: 13px; color: #334155; border-top: 1px solid #e2e8f0; line-height: 1.5;">${adminNotes}</td>
+                      </tr>` : ""}
+                    </table>
+                  </td>
+                </tr>
+              </table>
+
+              <!-- CTA Button -->
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin-bottom: 22px;">
+                <tr>
+                  <td align="center">
+                    <a href="${meetingLink}" target="_blank" style="display: inline-block; background-color: #3D5AFE; color: #ffffff; text-decoration: none; font-weight: 700; font-size: 14px; padding: 13px 32px; border-radius: 10px; box-shadow: 0 4px 12px rgba(61, 90, 254, 0.3);">
+                      Join Live Interview →
+                    </a>
+                  </td>
+                </tr>
+              </table>
+
+              <p style="margin: 0; font-size: 13px; line-height: 1.6; color: #64748b; text-align: center;">
+                You can also view and join this session anytime from your
+                <a href="${portalUrl}" style="color: #3D5AFE; font-weight: 600; text-decoration: underline;">Interview Coach</a> dashboard.
+              </p>
+            </td>
+          </tr>
+
+          <!-- Footer -->
+          <tr>
+            <td style="padding: 16px 32px; background-color: #f8fafc; border-top: 1px solid #e2e8f0; text-align: center; font-size: 12px; color: #64748b;">
+              © ${new Date().getFullYear()} SKILLEZO AI • The Intelligent Career Platform
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`.trim();
+
+  try {
+    const result = await resend.emails.send({
+      from: env.EMAIL_FROM || "SKILLEZO <onboarding@resend.dev>",
+      to: [to],
+      subject: `Live Interview Confirmed: ${targetRole} (${formattedDate})`,
+      html,
+    });
+    if (result.error) {
+      console.error("[EmailService] Resend rejected live interview email:", result.error);
+      return false;
+    }
+    return true;
+  } catch (error: any) {
+    console.error("[EmailService] Failed to send live interview email:", error?.message || error);
+    return false;
+  }
+}

@@ -45,5 +45,9 @@ router.get("/feedback", asyncHandler(FeedbackController.listFeedback));
 router.patch("/feedback/:id", asyncHandler(FeedbackController.updateFeedback));
 router.delete("/feedback/:id", asyncHandler(FeedbackController.deleteFeedback));
 
+// 8. Live 1-on-1 Interview Scheduling
+import { adminLiveInterviewRouter } from "@/modules/live-interviews";
+router.use("/live-interviews", adminLiveInterviewRouter);
+
 export const adminRouter = router;
 export default router;
