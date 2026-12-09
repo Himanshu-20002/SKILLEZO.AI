@@ -21,7 +21,7 @@ Key accomplishments of this session include:
 
 7. **Clean Unified Dashboard Footer & Support Hub:** Integrated `DashboardFooter.tsx` inside the `max-w-7xl` container across all dashboard pages via `DashboardLayout.tsx`, featuring corporate attribution, interactive Help and Feedback dialogs, and a clean borderless layout aligned with dashboard cards.
 
-8.  **Quality Assurance & Verification:** Monorepo integrity confirmed with passing automated test suites (16/16 FTUX tests, 3/3 footer tests) and **0 TypeScript strict compilation errors**.
+8.  **Quality Assurance & Verification:** Monorepo integrity confirmed with passing automated test suites (23/23 FTUX tests, 3/3 footer tests) and **0 TypeScript strict compilation errors**.
 
 ---
 
@@ -105,7 +105,7 @@ Key accomplishments of this session include:
 
 | Test Area                          | Target Suite                             |  Status  | Metrics               |
 | :--------------------------------- | :--------------------------------------- | :------: | :-------------------- |
-| **FTUX Onboarding & Lifecycle**    | `client/tests/ftux-onboarding.spec.tsx`  | 🟢 Passed | 16 / 16 tests passing |
+| **FTUX Onboarding & Lifecycle**    | `client/tests/ftux-onboarding.spec.tsx`  | 🟢 Passed | 23 / 23 tests passing |
 | **Dashboard Footer & Dialogs**     | `client/tests/dashboard-footer.spec.tsx` | 🟢 Passed | 3 / 3 tests passing   |
 | **Resume Normalizer & Parser**     | `client/tests/resume-content.spec.ts`    | 🟢 Passed | 16 / 16 tests passing |
 | **Client TypeScript Strict Check** | `cd client; npx tsc --noEmit`            | 🟢 Passed | **0 errors**          |
